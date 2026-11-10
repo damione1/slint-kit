@@ -3617,6 +3617,10 @@
           "effect": "Indique si un appui principal donne le focus à cette primitive. Les lignes composites utilisent false et donnent le focus à leur portée clavier commune pour conserver la navigation après annulation.",
           "default": "`true`.",
           "example": "KitPressable {\n    focus-on-pointer: false;\n}"
+        },
+        "form-submit-on-return": {
+          "effect": "Participe au ticket Entrée du KitForm englobant après rejet par le hook clavier de l’hôte. Checkbox et Switch l’activent ; les actions ordinaires gardent leur activation Entrée. Hors formulaire, l’activation reste inchangée.",
+          "default": "false."
         }
       },
       "callbacks": {
@@ -3638,6 +3642,10 @@
           "effect": "Whether a primary pointer press focuses this primitive. Composite rows set false and focus their shared key scope instead, preserving navigation when a press is cancelled.",
           "default": "`true`.",
           "example": "KitPressable {\n    focus-on-pointer: false;\n}"
+        },
+        "form-submit-on-return": {
+          "effect": "Opt into an enclosing KitForm Return ticket after host key hooks reject the key. Checkbox and Switch enable this; ordinary actions keep their own Enter activation. Outside a form, activation is unchanged.",
+          "default": "false."
         }
       },
       "callbacks": {

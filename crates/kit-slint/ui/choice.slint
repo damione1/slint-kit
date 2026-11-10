@@ -149,7 +149,7 @@ export component KitCheckbox inherits KitPressable {
     disabled: root.access == FieldAccess.disabled;
     background: root.access == FieldAccess.read-only ? root.recipe.fill : root.disabled ? root.recipe.disabled-fill : root.pressed ? root.recipe.pressed-fill : root.hovered ? root.recipe.hover-fill : root.recipe.fill;
     changed has-focus => { if (!root.has-focus && root.access == FieldAccess.editable) { checks.note-blur(); } }
-    activate-on-return: !KitFormValidation.implicit-submit-active(KitFormValidation.focus-generation);
+    form-submit-on-return: true;
     changed access => { root.cancel-press(); }
     min-height: max(max(root.recipe.height,root.text-size * 1.4 + 2 * root.padding-block),measure.preferred-height + 2 * root.padding-block);
     measure := Text { visible: false; width: max(1px,root.width - 2 * root.padding-inline - root.choice.box-size - root.choice.label-gap); text: root.label; font-family: root.theme.typography.family; font-size: root.text-size; font-weight: root.text-weight; wrap: word-wrap; }
@@ -205,7 +205,7 @@ export component KitSwitch inherits KitPressable {
     disabled: root.access == FieldAccess.disabled;
     background: root.access == FieldAccess.read-only ? root.recipe.fill : root.disabled ? root.recipe.disabled-fill : root.pressed ? root.recipe.pressed-fill : root.hovered ? root.recipe.hover-fill : root.recipe.fill;
     changed has-focus => { if (!root.has-focus && root.access == FieldAccess.editable) { checks.note-blur(); } }
-    activate-on-return: !KitFormValidation.implicit-submit-active(KitFormValidation.focus-generation);
+    form-submit-on-return: true;
     changed access => { root.cancel-press(); }
     min-height: max(max(root.recipe.height,root.text-size * 1.4 + 2 * root.padding-block),measure.preferred-height + 2 * root.padding-block);
     measure := Text { visible: false; width: max(1px,root.width - 2 * root.padding-inline - root.choice.track-width - root.choice.label-gap); text: root.label; font-family: root.theme.typography.family; font-size: root.text-size; font-weight: root.text-weight; wrap: word-wrap; }
@@ -262,8 +262,11 @@ component ChoiceKeyboard inherits FocusScope {
     changed access => { root.held = false; }
     enabled: root.access != FieldAccess.disabled;
     key-pressed(event) => {
-        if (event.text == Key.Return && KitFormValidation.implicit-submit-active(KitFormValidation.focus-generation)) { return reject; }
         root.keyboard-focus = true;
+        if (root.access != FieldAccess.disabled && event.text == Key.Return && KitFormValidation.implicit-submit-active(KitFormValidation.focus-generation)) {
+            KitFormValidation.note-native-submit(KitFormValidation.focus-generation);
+            return accept;
+        }
         if (root.access != FieldAccess.editable) { return reject; }
         if (event.text == Key.Home) { root.navigate(NavigationStep.first); return accept; }
         if (event.text == Key.End) { root.navigate(NavigationStep.last); return accept; }

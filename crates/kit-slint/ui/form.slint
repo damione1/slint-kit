@@ -45,7 +45,7 @@ export component KitForm inherits FocusScope {
     }
     key-pressed(event) => {
         if (root.implicit-submit && event.text == Key.Return && !event.modifiers.control && !event.modifiers.meta && !event.modifiers.alt && !event.modifiers.shift
-            && (KitFormValidation.focused-editor == FormEditorFocus.other || KitFormValidation.focused-editor == FormEditorFocus.read-only-single-line)) {
+            && KitFormValidation.focused-editor == FormEditorFocus.read-only-single-line) {
             root.submit(); return accept;
         }
         return reject;
@@ -55,7 +55,7 @@ export component KitForm inherits FocusScope {
         triggered => {
             self.stop();
             let native-accepted = KitFormValidation.take-implicit-submit(root.pending-ticket, KitFormValidation.focus-generation);
-            if (native-accepted && root.implicit-submit && KitFormValidation.focused-editor == FormEditorFocus.single-line) { root.submit(); }
+            if (native-accepted && root.implicit-submit && (KitFormValidation.focused-editor == FormEditorFocus.single-line || KitFormValidation.focused-editor == FormEditorFocus.other)) { root.submit(); }
         }
     }
     content := VerticalLayout {

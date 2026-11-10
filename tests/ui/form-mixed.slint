@@ -1,4 +1,4 @@
-import { KitForm, FormFieldView } from "@kit";
+import { KitForm, FormFieldView, CheckState } from "@kit";
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { FieldAccess, KitCheckbox, KitColorField, KitCombobox, KitDatePicker, KitDateTimeField, KitDirectoryPicker, KitFilePicker, KitMultiSelect, KitNumberStepper, KitRadioGroup, KitSegmentedControl, KitSelect, KitSwitch, KitTagInput, KitTextField, KitTheme, KitThemes, KitTimePicker, KitToggleGroup, KitValidityState, KitZonedDateTimeField } from "@kit";
 import { ScrollView } from "std-widgets.slint";
@@ -11,6 +11,7 @@ export component MixedFormFixture inherits Window {
     in property <FieldAccess> access: FieldAccess.editable;
     in property <FieldAccess> file-access: root.access;
     in-out property <int> invalid-count;
+    out property <bool> checkbox-checked: checkbox.state == CheckState.checked;
     out property <bool> checkbox-focused: checkbox.has-focus;
     out property <bool> form-focused: form.has-focus;
     callback validate() -> bool;

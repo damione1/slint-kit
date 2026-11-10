@@ -160,6 +160,16 @@ fn mixed_seventeen_control_form_reports_before_focus_and_skips_unfocusable_inval
     app.show().unwrap();
     app.invoke_focus_checkbox();
     app.window().dispatch_event(WindowEvent::KeyPressed {
+        text: Key::Space.into(),
+    });
+    app.window().dispatch_event(WindowEvent::KeyReleased {
+        text: Key::Space.into(),
+    });
+    assert!(
+        app.get_checkbox_checked(),
+        "Space retains native choice activation"
+    );
+    app.window().dispatch_event(WindowEvent::KeyPressed {
         text: Key::Return.into(),
     });
     app.window().dispatch_event(WindowEvent::KeyReleased {
@@ -176,6 +186,10 @@ fn mixed_seventeen_control_form_reports_before_focus_and_skips_unfocusable_inval
         "the first focusable invalid field follows the read-only file"
     );
     assert_eq!(submissions.get(), 0);
+    assert!(
+        app.get_checkbox_checked(),
+        "form Return reports without toggling the checkbox"
+    );
     app.set_access(slint_kit::ui::FieldAccess::Disabled);
     assert!(!form.report_validity());
     assert!(
