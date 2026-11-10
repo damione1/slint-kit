@@ -123,7 +123,7 @@ impl<W: ComponentHandle, K> Clone for FormBinding<W, K> {
         }
     }
 }
-impl<W: ComponentHandle + 'static, K: Clone + Eq + 'static> FormBinding<W, K> {
+impl<W: ComponentHandle + 'static, K: Clone + PartialEq + 'static> FormBinding<W, K> {
     pub fn new(window: &W, publish: impl Fn(&W, FormProjection) + 'static) -> Self {
         Self {
             state: Rc::new(FormState {

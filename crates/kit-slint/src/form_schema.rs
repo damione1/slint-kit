@@ -45,7 +45,7 @@ impl<W: 'static, K: 'static, T: 'static> FormValue<W, K, T> {
         }
     }
 }
-impl<W: ComponentHandle + 'static, K: Clone + Eq + 'static> FormBinding<W, K> {
+impl<W: ComponentHandle + 'static, K: Clone + PartialEq + 'static> FormBinding<W, K> {
     fn register_ports(
         &self,
         key: K,
@@ -106,7 +106,9 @@ pub struct TypedFormBinding<W: ComponentHandle, K, P> {
     binding: FormBinding<W, K>,
     schema: FormValue<W, K, P>,
 }
-impl<W: ComponentHandle + 'static, K: Clone + Eq + 'static, P: 'static> TypedFormBinding<W, K, P> {
+impl<W: ComponentHandle + 'static, K: Clone + PartialEq + 'static, P: 'static>
+    TypedFormBinding<W, K, P>
+{
     pub fn submit(&self) -> Result<FormSubmission<P>, FormSubmitError<K>> {
         self.binding
             .submit_typed(|window| (self.schema.read)(window))
