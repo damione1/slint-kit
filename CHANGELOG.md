@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Add window-local today defaults and explicit-zone clock helpers for calendar/date/range pickers, including range today markers and nearest allowed initial focus. Add DateConstraints::nearest_allowed with bounded interval skipping and deterministic tie handling; keep user navigation independent of clock refresh. Validated Instant::from_unix_seconds and TimeZoneId::local_at provide the typed clock boundary.
+- Ajoute aujourd’hui par fenêtre et des helpers d’horloge à fuseau explicite pour les calendriers et sélecteurs de date/période, avec marqueur de période et focus initial disponible le plus proche. Ajoute DateConstraints::nearest_allowed, qui saute les périodes bloquées et tranche les égalités de façon déterministe ; actualiser l’horloge ne réinitialise pas le parcours utilisateur. Instant::from_unix_seconds et TimeZoneId::local_at valident la frontière typée de l’horloge.
+
 - **Breaking Rust API:** exhaustive matches on `RemovalPolicy` must now handle the `Retain` variant.
 - **Rupture API Rust :** les correspondances exhaustives sur `RemovalPolicy` doivent désormais traiter la variante `Retain`.
 

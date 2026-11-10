@@ -121,3 +121,14 @@ Les callbacks synchrones `validate-edit` et les observateurs `edit-ended` ne peu
 Select/Combobox/MultiSelect partagent un déclencheur développable. L’action accessible Développer ouvre une liste fermée ; elle ne referme jamais une liste ouverte. Collapse et Accordion distinguent aussi Développer de l’activation ordinaire qui bascule. Les protections désactivé/lecture seule et la propriété locale/contrôlée restent applicables : publiez l’état proposé pour un composant contrôlé. Slint1.18.1 transmet les propriétés et l’action à AccessKit, mais accesskit_macos0.26.3 n’expose ni l’état développé ni Développer à l’accessibilité macOS ; qualifiez votre plateforme cible séparément.
 
 `SelectBinding` avec `RemovalPolicy::Retain` conserve l’identité acceptée hors page sans réutiliser le jeton d’une ligne courante. `Choices::retain` enregistre une clé et un libellé absents de la page ; pour une clé acceptée jamais affichée par le composant, fournissez son libellé via `selected-label` à partir de `Choices::label`. Le composant conserve automatiquement le dernier libellé effectivement affiché. Le registre de clés/libellés de `Choices` vit aussi longtemps que ce handle de source.
+
+Configurez explicitement l’horloge du calendrier par fenêtre après `install` et avant `show` :
+
+```rust
+let zone = slint_kit::TimeZoneId::new("America/Toronto")?;
+let today = slint_kit::refresh_calendar_today(&app, zone)?;
+```
+
+Pour une horloge déterministe ou rejouée, utilisez `set_calendar_today_at(&app, zone, instant)`. Les deux helpers valident la date projetée avant de modifier `KitCalendarService.today` ; ils n’ajoutent pas de minuterie et ne devinent pas le fuseau système. Actualisez au changement de date. Chaque calendrier/sélecteur peut remplacer `today`. Le focus initial vide part d’aujourd’hui (ou de la valeur enregistrée), puis choisit `DateConstraints::nearest_allowed` dans les bornes ; les égalités privilégient le futur. Les périodes bloquées sont sautées et tous les jours interdits donnent aucune date disponible, sans balayer les longues périodes jour par jour. Un calendrier sans date disponible reste parcourable sans acceptation. Sans today explicite ni horloge opt-in, la référence déterministe reste janvier2000. Actualiser today marque cette date sans remplacer un focus déjà parcouru par l’utilisateur.
+
+`Instant::from_unix_seconds` valide les secondes Unix enregistrées. `TimeZoneId::local_at` convertit cet instant typé en date et heure civiles dans un fuseau explicite et refuse les années hors de 1–9999 ; aucun helper ne lit l’horloge ni ne déduit le fuseau système. Conservez l’instant quand deux occurrences d’un chevauchement donnent la même valeur locale.

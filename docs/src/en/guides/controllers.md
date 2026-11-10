@@ -121,3 +121,14 @@ Synchronous `validate-edit` callbacks and `edit-ended` observers cannot redirect
 Select/Combobox/MultiSelect share an expandable trigger. The accessible Expand action opens a closed popup; it never toggles an open one. Collapse and Accordion use the same distinction between Expand and ordinary toggle activation. Disabled/read-only guards and local/controlled ownership remain in force: publish the proposed state when controlling a component. Slint1.18.1 maps the properties and action into AccessKit, but accesskit_macos0.26.3 does not expose expanded state or Expand to macOS accessibility; qualify your target platform separately.
 
 `SelectBinding` with `RemovalPolicy::Retain` preserves the accepted off-page identity without aliasing a current row token. `Choices::retain` can register a key/label absent from the current page; for an accepted key never displayed in the component, supply its label through `selected-label` using `Choices::label`. The component automatically retains the last label it actually displayed. The `Choices` key/label registry lasts for the lifetime of that source handle.
+
+Set a window-local calendar clock explicitly after `install` and before `show`:
+
+```rust
+let zone = slint_kit::TimeZoneId::new("America/Toronto")?;
+let today = slint_kit::refresh_calendar_today(&app, zone)?;
+```
+
+For deterministic/replayed time use `set_calendar_today_at(&app, zone, instant)` instead. Both helpers validate the projected civil date before changing `KitCalendarService.today`; they add no timer and infer no system zone. Refresh at your date rollover. Each calendar/picker may override `today`. Empty initial focus chooses today (or a stored value), then `DateConstraints::nearest_allowed` inside the bounds; ties prefer the future. Blocked intervals are skipped and wholly blocked weekdays return no eligible date, so long unavailable spans are not scanned day by day. A calendar with no allowed date remains browsable but cannot accept a date. Without a supplied today or opt-in clock, the deterministic fallback remains January2000. Updating today marks that date without replacing a user-navigated focused value.
+
+`Instant::from_unix_seconds` validates stored Unix seconds. `TimeZoneId::local_at` converts that typed instant to a civil date and time in an explicit zone and rejects civil years outside 1–9999; neither helper reads a clock or infers a system zone. Preserve the instant when an overlap projects two occurrences to the same local value.
