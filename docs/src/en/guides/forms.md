@@ -113,3 +113,17 @@ Field labels, legends, help, errors, summaries, native editor, placeholder and f
 Color fields and pickers treat `accepted-color` as the host value. Host changes and `alpha-mode` refresh idle hex/channel projections after earlier edits. A focused native editor keeps its draft, caret and undo history; after focus leaves, its text reflects the current accepted color. Controlled ownership waits for the host acknowledgement.
 
 Valid native color hex/channel edits commit on blur as well as Enter; `chosen` emits once for that changed draft. Invalid or incomplete blurred drafts return to the accepted color text. `commit()` remains an explicit immediate request; `commit-requested` and channel request observations remain tied to Enter.
+
+### Choice validation timing
+
+`validation-timing` defaults to `ValidationTiming.on-blur`; choose `on-input` for admitted user edits or `on-submit` for explicit reporting. Render a host-owned `KitFieldError` only when `error-visible` is true; `validation-message` can already be nonempty while pristine. `check-validity()` leaves presentation unchanged, `report-validity()` reveals errors without moving focus, and `reset-validation()` clears interaction flags. Controlled proposals count as edits before acknowledgment; read-only/disabled actions and programmatic selection changes do not.
+
+For Checkbox, Switch, RadioGroup, SegmentedControl, ToggleGroup, Select, Combobox, MultiSelect and TagInput, the form owns the message placement. MultiSelect and TagInput no longer add an internal error row. Keep existing domain errors such as TagInput.error in the same host message with explicit precedence. `has-focus` on MultiSelect/TagInput includes chips and the owned popup; moving within the group is not blur. Text-based fields expose the same `error-visible` constraint projection while retaining their built-in message and `validation-visible` presentation contract.
+
+```slint
+import { KitField, KitSelect, KitFieldError, ValidationTiming } from "@kit";
+KitField {
+    choice := KitSelect { required: true; validation-timing: ValidationTiming.on-blur; }
+    if choice.error-visible: KitFieldError { text: choice.validation-message; }
+}
+```

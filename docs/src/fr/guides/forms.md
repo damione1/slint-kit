@@ -113,3 +113,17 @@ Les libellés, légendes, aides, erreurs, résumés, éditeurs natifs, placehold
 Les champs et sélecteurs couleur utilisent `accepted-color` comme valeur de l’hôte. Ses changements et ceux de `alpha-mode` actualisent les projections hexadécimales/canaux sans focus, même après une édition. Un éditeur natif actif conserve brouillon, curseur et historique ; à la perte du focus, son texte reflète la couleur acceptée courante. Le mode contrôlé attend l’acquittement de l’hôte.
 
 Une édition native valide de couleur hexadécimale ou de canal est acceptée au blur comme sur Entrée ; `chosen` émet une fois pour ce brouillon modifié. Un brouillon invalide ou incomplet retrouve le texte de la couleur acceptée au blur. `commit()` reste une demande immédiate explicite ; les observations `commit-requested` et de demande de canal restent liées à Entrée.
+
+### Moment de validation des choix
+
+`validation-timing` utilise `ValidationTiming.on-blur` par défaut ; choisissez `on-input` pour les éditions admissibles ou `on-submit` pour le signalement explicite. Affichez un `KitFieldError` dans le formulaire uniquement si `error-visible` vaut vrai ; `validation-message` peut être non vide avant interaction. `check-validity()` conserve la présentation, `report-validity()` révèle les erreurs sans déplacer le focus et `reset-validation()` efface les indicateurs d’interaction. Les propositions contrôlées comptent comme éditions avant acquittement ; les actions en lecture seule/désactivées et changements de sélection programmatiques n’en sont pas.
+
+Pour Checkbox, Switch, RadioGroup, SegmentedControl, ToggleGroup, Select, Combobox, MultiSelect et TagInput, le formulaire choisit l’emplacement du message. MultiSelect et TagInput n’ajoutent plus de ligne d’erreur interne. Conservez les erreurs métier existantes comme TagInput.error dans le même message du formulaire avec une priorité explicite. `has-focus` sur MultiSelect/TagInput inclut les puces et le popup associé ; un déplacement interne n’est pas un blur. Les champs textuels exposent la même projection de contrainte `error-visible` en conservant leur message intégré et le contrat de présentation `validation-visible`.
+
+```slint
+import { KitField, KitSelect, KitFieldError, ValidationTiming } from "@kit";
+KitField {
+    choice := KitSelect { required: true; validation-timing: ValidationTiming.on-blur; }
+    if choice.error-visible: KitFieldError { text: choice.validation-message; }
+}
+```

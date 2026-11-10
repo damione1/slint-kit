@@ -842,3 +842,5 @@ mod slider_escape;
 
 mod color_lifecycle;
 mod range_coincident;
+
+mod choice_validity;
