@@ -55,11 +55,22 @@ jobs:
             libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev libxkbcommon-x11-dev \
             libfontconfig-dev libwayland-dev
       - name: Run the headless component suite
+        env:
+          KIT_CONTROL_CAPTURE_DIR: ${{ runner.temp }}/slint-kit-captures/controls
+          KIT_FOUNDATION_RENDER_DIR: ${{ runner.temp }}/slint-kit-captures/foundations
         run: cargo test -p kit-tests --locked
       - name: Test the rest of the workspace
         run: cargo test --workspace --exclude kit-tests --locked
       - name: Clippy with warnings denied on Linux targets
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
+      - name: Upload component render captures
+        if: ${{ always() && !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: ui-captures-${{ github.job }}-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/slint-kit-captures/
+          if-no-files-found: ignore
+          compression-level: 6
   desktop:
     runs-on: macos-latest
     steps:
@@ -78,6 +89,9 @@ jobs:
       - name: Check documentation dependency versions
         run: python3 -B docs/scripts/sync-doc-versions.py --check
       - run: cargo run -p xtask --locked -- check
+        env:
+          KIT_CONTROL_CAPTURE_DIR: ${{ runner.temp }}/slint-kit-captures/controls
+          KIT_FOUNDATION_RENDER_DIR: ${{ runner.temp }}/slint-kit-captures/foundations
       - name: Check component starters against the local kit
         env:
           CARGO_TARGET_DIR: ${{ github.workspace }}/target
@@ -88,3 +102,11 @@ jobs:
           python3 docs/scripts/check-complete-consumers.py --mode local
       - name: Test release and documentation publication safeguards
         run: python3 -B -m unittest discover -s .github/scripts -p 'test_*.py'
+      - name: Upload component render captures
+        if: ${{ always() && !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: ui-captures-${{ github.job }}-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/slint-kit-captures/
+          if-no-files-found: ignore
+          compression-level: 6
