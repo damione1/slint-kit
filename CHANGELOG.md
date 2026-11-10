@@ -7,6 +7,9 @@
 - Keep filled slider solid paints inside rounded bounds on the software renderer without changing gradient coordinates; reserve the horizontal scrollbar gutter in the minimum tab height.
 - Contient les remplissages unis des sliders dans leurs coins arrondis sur le moteur logiciel, sans changer les coordonnées des dégradés ; réserve la gouttière horizontale dans la hauteur minimale des onglets.
 
+- Keep calendar navigation and valid replacement available when an existing selection becomes unavailable. Recover stale completed/start range drafts after constraints change; new choices and Apply remain validated and accepted values are preserved until replacement.
+- Conserve le parcours du calendrier et le remplacement valide quand une sélection enregistrée devient indisponible. Récupère les anciens brouillons de période invalidés par les contraintes ; les nouveaux choix et Appliquer restent validés, sans effacer la valeur acceptée avant remplacement.
+
 - Keep accepted verification codes private in the complete OTP example; show only acceptance status and remove code logging.
 - Conserve les codes de vérification acceptés dans l’état privé de l’exemple OTP complet ; n’affiche qu’un statut d’acceptation et supprime leur journalisation.
 - Behavior change: `KitDatePicker`, `KitDateTimeField` and `KitZonedDateTimeField` now expose `commit-policy` and, with the default `on-blur`, accept a valid typed value when focus leaves the control instead of only on Enter. Composed fields commit when focus leaves every editor of the group; invalid text keeps the accepted value and an unchanged value does not repeat `chosen`.
