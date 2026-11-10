@@ -2128,7 +2128,7 @@
       ],
       "functions": {
         "report-validity": "Signale les erreurs de contrainte et retourne la validité en conservant le focus. Le formulaire peut recueillir tous les résultats avant de déplacer une seule fois le focus.",
-        "focus-if-invalid": "Demande le focus normal de l’éditeur ou du contrôle uniquement si ce candidat à la validation est invalide ; retourne si le focus a été demandé. Cette fonction ne signale pas les erreurs de nouveau. Un sélecteur en lecture seule peut rester invalide alors que sa cible de parcours est inactive ; le retour ne confirme pas un déplacement effectif du focus par la plateforme."
+        "focus-if-invalid": "Demande le focus seulement si le champ est invalide et l’action Parcourir active et au repos ; retourne false en lecture seule, désactivation, indisponibilité ou requête en cours pour permettre le repli du formulaire. Ne signale pas les erreurs de nouveau."
       }
     },
     "en": {
@@ -2143,7 +2143,7 @@
       ],
       "functions": {
         "report-validity": "Report constraint failures and return validity while preserving the current focus. Form coordinators can collect every result before moving focus once.",
-        "focus-if-invalid": "Request the normal editor/control focus only when this enabled validation candidate is invalid; return whether focus was requested. This function does not report errors again. A read-only picker can remain invalid while its browse target is inactive; the return value does not confirm that platform focus moved."
+        "focus-if-invalid": "Request focus only if invalid and the browse action is enabled and idle; return false for read-only, disabled, unsupported or pending actions so the enclosing form can try another field or its fallback. Does not report errors again."
       }
     }
   },
@@ -2553,7 +2553,7 @@
       ],
       "functions": {
         "report-validity": "Signale les erreurs de contrainte et retourne la validité en conservant le focus. Le formulaire peut recueillir tous les résultats avant de déplacer une seule fois le focus.",
-        "focus-if-invalid": "Demande le focus normal de l’éditeur ou du contrôle uniquement si ce candidat à la validation est invalide ; retourne si le focus a été demandé. Cette fonction ne signale pas les erreurs de nouveau. Un sélecteur en lecture seule peut rester invalide alors que sa cible de parcours est inactive ; le retour ne confirme pas un déplacement effectif du focus par la plateforme."
+        "focus-if-invalid": "Demande le focus seulement si le champ est invalide et l’action Parcourir active et au repos ; retourne false en lecture seule, désactivation, indisponibilité ou requête en cours pour permettre le repli du formulaire. Ne signale pas les erreurs de nouveau."
       }
     },
     "en": {
@@ -2569,7 +2569,7 @@
       ],
       "functions": {
         "report-validity": "Report constraint failures and return validity while preserving the current focus. Form coordinators can collect every result before moving focus once.",
-        "focus-if-invalid": "Request the normal editor/control focus only when this enabled validation candidate is invalid; return whether focus was requested. This function does not report errors again. A read-only picker can remain invalid while its browse target is inactive; the return value does not confirm that platform focus moved."
+        "focus-if-invalid": "Request focus only if invalid and the browse action is enabled and idle; return false for read-only, disabled, unsupported or pending actions so the enclosing form can try another field or its fallback. Does not report errors again."
       }
     }
   },

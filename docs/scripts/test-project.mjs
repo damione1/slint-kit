@@ -103,7 +103,7 @@ test('registration form publishes its schema module and keeps business main with
     assert.doesNotMatch(rendered, /tree\/v0\.7\.2\/docs\/quickstart\/form/);
   }
   const main = fs.readFileSync(new URL('../quickstart/form/src/main.rs', import.meta.url), 'utf8');
-  assert.ok(main.slice(main.indexOf('fn main()')).trim().split('\n').length <= 15);
+  assert.ok(main.trim().split('\n').length <= 15);
   const schema = fs.readFileSync(new URL('../quickstart/form/src/registration.rs', import.meta.url), 'utf8');
   assert.equal((schema.match(/\.bind_required\(/g) || []).length, 3);
   assert.equal((schema.match(/\.bind_value\(/g) || []).length, 1);

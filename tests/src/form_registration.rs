@@ -25,6 +25,10 @@ fn four_field_schema_returns_typed_values_and_routes_server_errors_to_the_stable
     assert_eq!(submission.payload.email.as_str(), "hello@example.com");
     assert_eq!(submission.payload.birth.iso_string(), "2026-10-19");
     assert!(submission.payload.consent);
+    assert_eq!(
+        submission.payload.receipt(),
+        "Registered hello@example.com (Ada, 2026-10-19, true)"
+    );
     assert!(form.finish(
         submission.ticket,
         vec![slint_kit::FieldError {
