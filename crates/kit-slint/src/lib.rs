@@ -111,3 +111,13 @@ mod dialog;
 pub use dialog::*;
 #[cfg(feature = "adapter")]
 mod text_edit;
+#[cfg(feature = "adapter")]
+pub use form::*;
+
+#[cfg(feature = "adapter")]
+mod form;
+
+#[cfg(feature = "adapter")]
+mod form_schema;
+#[cfg(feature = "adapter")]
+pub use form_schema::*;

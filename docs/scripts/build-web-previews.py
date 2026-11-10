@@ -31,7 +31,7 @@ def code_key(slug, family, inputs, rustc, bindgen, environment):
     # and toolchains are conservative shared inputs because they can affect
     # callback behavior even when a UI declaration remains unchanged.
     source = DOCS / 'quickstart' / slug
-    files = [source / 'src/main.rs', source / 'build.rs', DOCS / 'preview/build.rs',
+    files = sorted((source / 'src').rglob('*.rs')) + [source / 'build.rs', DOCS / 'preview/build.rs',
              DOCS / 'preview/src/lib.rs', DOCS / 'preview/Cargo.toml', DOCS / 'preview/Cargo.lock']
     flags = {name: value for name, value in environment.items() if name in ('RUSTFLAGS', 'CARGO_ENCODED_RUSTFLAGS')
              or name.startswith(('CARGO_PROFILE_RELEASE_', 'CARGO_TARGET_WASM32_'))}

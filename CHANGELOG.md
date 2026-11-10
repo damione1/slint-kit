@@ -11,6 +11,10 @@
 - Document Slint 1.18.1 numeric editor platform limits, the retained numeric draft grammar and backend-specific input-purpose behavior. This does not restore a numeric soft keyboard or the native editor’s NumberInput role.
 - Documente les limites de plateforme des éditeurs numériques sous Slint 1.18.1, la grammaire conservée des brouillons et les différences de finalité de saisie entre backends. Cela ne rétablit ni clavier numérique logiciel ni rôle NumberInput de l’éditeur natif.
 
+- Add KitForm and weak-window FormBinding: stable field registration, typed parse-once submission, HTML validity/dirty aggregation, focus admission with a form fallback, field/server error routing, reset and stale-response guards. Native accepted Enter coordinates single-line fields; checkbox/switch/radio/toggle Enter submits an enclosing form while auxiliary editors keep their actions. Outside a KitForm their activation behavior is unchanged. The four-field registration example keeps the main function within fifteen lines and declares its schema/ports explicitly in registration.rs.
+- Ajoute KitForm et FormBinding à fenêtre faible : champs à clés stables, soumission typée analysée une fois, agrégation HTML validité/modification, admission du focus avec repli formulaire, erreurs de champs/serveur, reset et protection contre les réponses périmées. Entrée acceptée nativement coordonne les champs monolignes ; Entrée sur case/interrupteur/radio/choix multiple envoie le formulaire englobant, les éditeurs auxiliaires gardent leurs actions. Hors KitForm, leur activation reste inchangée. L’exemple d’inscription à quatre champs garde main sous quinze lignes et déclare son schéma/ports explicitement dans registration.rs.
+
+
 - **Breaking Rust API:** exhaustive matches on `RemovalPolicy` must now handle the `Retain` variant.
 - **Rupture API Rust :** les correspondances exhaustives sur `RemovalPolicy` doivent désormais traiter la variante `Retain`.
 

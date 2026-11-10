@@ -20,7 +20,8 @@ _prepared = {}
 
 def source_files(folder):
     assets = folder / 'ui/assets'
-    return FILES + tuple(str(path.relative_to(folder)) for path in sorted(assets.rglob('*')) if path.is_file())
+    companions = tuple(str(path.relative_to(folder)) for path in sorted((folder / 'src').rglob('*.rs')) if path.name != 'main.rs')
+    return FILES + companions + tuple(str(path.relative_to(folder)) for path in sorted(assets.rglob('*')) if path.is_file())
 
 
 class BuildMode(Enum):

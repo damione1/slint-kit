@@ -89,3 +89,24 @@ test('verification-code examples retain typed accepted codes without exposing th
   }
   assert.doesNotMatch(rust, /(?:println!|eprintln!|dbg!)\s*\(/);
 });
+
+test('registration form publishes its schema module and keeps business main within fifteen lines', async () => {
+  const { default: nunjucks } = await import('nunjucks');
+  const starters = JSON.parse(fs.readFileSync(new URL('../content/starters.json', import.meta.url), 'utf8'));
+  const template = fs.readFileSync(new URL('../src/_includes/component-quickstart.njk', import.meta.url), 'utf8');
+  const env = new nunjucks.Environment(null, { autoescape: false, throwOnUndefined: true });
+  env.addFilter('quickstartSource', (file, slug) => `source:${slug}/${file}`);
+  for (const locale of ['en', 'fr']) {
+    const rendered = env.renderString(template, {component: {slug: 'form'}, locale, project: {registryExamples: false, version: '0.7.2'}, quickstart: starters.form});
+    assert.match(rendered, /source:form\/src\/registration\.rs/);
+    assert.match(rendered, /href="\/quickstart\/form\/src\/registration\.rs"/);
+    assert.doesNotMatch(rendered, /tree\/v0\.7\.2\/docs\/quickstart\/form/);
+  }
+  const main = fs.readFileSync(new URL('../quickstart/form/src/main.rs', import.meta.url), 'utf8');
+  assert.ok(main.slice(main.indexOf('fn main()')).trim().split('\n').length <= 15);
+  const schema = fs.readFileSync(new URL('../quickstart/form/src/registration.rs', import.meta.url), 'utf8');
+  assert.equal((schema.match(/\.bind_required\(/g) || []).length, 3);
+  assert.equal((schema.match(/\.bind_value\(/g) || []).length, 1);
+  assert.doesNotMatch(schema, /FieldSpec::\w+\(\)\.accept|pub fn parse/);
+  for (const spec of ['text', 'email', 'date']) assert.ok(schema.includes(`FieldSpec::${spec}()`));
+});

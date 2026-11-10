@@ -162,7 +162,19 @@ where
     if global.get_ready() {
         return;
     }
+<<<<<<< HEAD
     let engine = Rc::new(crate::HtmlValidationEngine::default());
+=======
+    let engine = crate::HtmlValidationEngine::default();
+    let dispatch = std::rc::Rc::new(crate::form::ImplicitSubmitDispatcher::default());
+    let begin = dispatch.clone();
+    global.on_begin_implicit_submit(move |generation| begin.begin(generation));
+    let active = dispatch.clone();
+    global.on_implicit_submit_active(move |generation| active.active(generation));
+    let native = dispatch.clone();
+    global.on_note_native_submit(move |generation| native.note_native(generation));
+    global.on_take_implicit_submit(move |ticket, generation| dispatch.take(ticket, generation));
+>>>>>>> 2a28c6db (feat(form): coordinate typed schemas and guarded submission [skip ci])
     global.on_grapheme_count(|text| {
         i32::try_from(crate::__core::grapheme_count(text.as_str()))
             .expect("Slint string count fits i32")
@@ -341,6 +353,7 @@ where
     global.set_ready(true);
 }
 
+<<<<<<< HEAD
 #[cfg(test)]
 mod mask_cache_tests {
     use super::HtmlValidationEngine;
@@ -384,5 +397,21 @@ mod mask_cache_tests {
             entries,
             "oversized sources are not retained"
         );
+=======
+impl From<crate::ui::KitValidityState> for HtmlValidity {
+    fn from(value: crate::ui::KitValidityState) -> Self {
+        Self {
+            value_missing: value.value_missing,
+            type_mismatch: value.type_mismatch,
+            pattern_mismatch: value.pattern_mismatch,
+            too_long: value.too_long,
+            too_short: value.too_short,
+            range_underflow: value.range_underflow,
+            range_overflow: value.range_overflow,
+            step_mismatch: value.step_mismatch,
+            bad_input: value.bad_input,
+            custom_error: value.custom_error,
+        }
+>>>>>>> 2a28c6db (feat(form): coordinate typed schemas and guarded submission [skip ci])
     }
 }
