@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Keep textarea scrollbar hit areas inside their themed gutter so mouse drags reach the native editor and select text.
+- Contient la zone de la barre du textarea dans sa gouttière thémée pour que les glissements sélectionnent le texte natif.
+
 - Fetch release history in documentation CI so immutable released examples remain verifiable from a fresh checkout.
 - Récupère l’historique des versions en CI pour vérifier les exemples publiés immuables depuis un checkout neuf.
 
