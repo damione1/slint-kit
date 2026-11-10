@@ -349,6 +349,23 @@ where
     global.set_ready(true);
 }
 
+impl From<crate::ui::KitValidityState> for HtmlValidity {
+    fn from(value: crate::ui::KitValidityState) -> Self {
+        Self {
+            value_missing: value.value_missing,
+            type_mismatch: value.type_mismatch,
+            pattern_mismatch: value.pattern_mismatch,
+            too_long: value.too_long,
+            too_short: value.too_short,
+            range_underflow: value.range_underflow,
+            range_overflow: value.range_overflow,
+            step_mismatch: value.step_mismatch,
+            bad_input: value.bad_input,
+            custom_error: value.custom_error,
+        }
+    }
+}
+
 #[cfg(test)]
 mod mask_cache_tests {
     use super::HtmlValidationEngine;
@@ -392,22 +409,5 @@ mod mask_cache_tests {
             entries,
             "oversized sources are not retained"
         );
-    }
-}
-
-impl From<crate::ui::KitValidityState> for HtmlValidity {
-    fn from(value: crate::ui::KitValidityState) -> Self {
-        Self {
-            value_missing: value.value_missing,
-            type_mismatch: value.type_mismatch,
-            pattern_mismatch: value.pattern_mismatch,
-            too_long: value.too_long,
-            too_short: value.too_short,
-            range_underflow: value.range_underflow,
-            range_overflow: value.range_overflow,
-            step_mismatch: value.step_mismatch,
-            bad_input: value.bad_input,
-            custom_error: value.custom_error,
-        }
     }
 }

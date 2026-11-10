@@ -63,6 +63,10 @@ fn four_field_schema_returns_typed_values_and_routes_server_errors_to_the_stable
         "native edits clear only their field error"
     );
     assert_eq!(app.get_email_text(), "changed@example.com");
+    // Slint keeps selected-text deletion and replacement insertion as two
+    // native undo entries, just as the standalone editor does.
+    app.invoke_undo_email();
+    assert_eq!(app.get_email_text(), "");
     app.invoke_undo_email();
     assert_eq!(
         app.get_email_text(),
