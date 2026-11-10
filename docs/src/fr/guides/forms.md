@@ -95,3 +95,5 @@ Composez directement les actions de début et de fin dans `KitTextField` avec `K
 
 
 Conservez les mots de passe acceptés dans un état applicatif typé. Affichez seulement un statut d’acceptation non sensible ; ne rendez jamais accepted-text ni le texte de la valeur validée à côté du champ et n’imprimez jamais le mot de passe dans les journaux.
+
+Les libellés, légendes, aides, erreurs, résumés, éditeurs natifs, placeholders et vues formatées utilisent start. Mettez `direction` du thème commun à `ChoiceFlow.right-to-left` pour le chrome RTL, ou remplacez `flow` sur un champ. Les adornements natifs et les parties entières `KitInputGroupStart/End` sont inversés ; liez leur `layout-order` projeté au lieu d’entiers fixes. Le contenu interne des parties reste géré par l’appelant. Tab et les offsets du texte gardent l’ordre natif/de déclaration. `KitOtpField` conserve explicitement l’alignement du texte à gauche. La direction du paragraphe et son alignement dépendent du backend natif ; vérifiez arabe/hébreu sur le renderer cible.

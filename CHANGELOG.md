@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Use logical start text defaults in field labels/help/errors/summaries and editors; mirror field adornments through the shared theme direction while preserving native editing, declared Tab order and explicit left-aligned OTP codes.
+- Utilise start par défaut dans les libellés/aides/erreurs/résumés et éditeurs des champs ; inverse les adornements avec la direction commune du thème, en conservant l’édition native, l’ordre déclaré de Tab et les codes OTP explicitement à gauche.
+
 - Keep accepted verification codes private in the complete OTP example; show only acceptance status and remove code logging.
 - Conserve les codes de vérification acceptés dans l’état privé de l’exemple OTP complet ; n’affiche qu’un statut d’acceptation et supprime leur journalisation.
 - Behavior change: `KitDatePicker`, `KitDateTimeField` and `KitZonedDateTimeField` now expose `commit-policy` and, with the default `on-blur`, accept a valid typed value when focus leaves the control instead of only on Enter. Composed fields commit when focus leaves every editor of the group; invalid text keeps the accepted value and an unchanged value does not repeat `chosen`.

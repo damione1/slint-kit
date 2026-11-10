@@ -95,3 +95,5 @@ Compose interactive leading/trailing actions directly inside `KitTextField` with
 
 
 Keep accepted password values in typed application state. Show a nonsensitive acceptance status; never render accepted-text or committed value text beside a password field, and never print the password to logs.
+
+Field labels, legends, help, errors, summaries, native editor, placeholder and formatted display use logical start alignment. Set the shared theme’s `direction` to `ChoiceFlow.right-to-left` for RTL chrome, or override a field’s `flow`. Built-in adornments and whole `KitInputGroupStart/End` parts mirror; bind their projected `layout-order` instead of fixed integers. Content inside custom parts remains caller-owned. Native Tab and text offsets keep declaration/native order. `KitOtpField` explicitly retains left text alignment. Paragraph direction and text alignment depend on native backend support; verify Arabic/Hebrew on the target renderer.
