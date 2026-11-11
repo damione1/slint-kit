@@ -94,6 +94,18 @@ impl<W: ComponentHandle + 'static, K: Clone + PartialEq + 'static> FormBinding<W
             read: Rc::new(move |window| Ok(value(window))),
         })
     }
+    /// Bind a checkbox's strict state to its checked boolean at the kit boundary.
+    pub fn bind_checked(
+        &self,
+        key: K,
+        ports: FormFieldPorts<W>,
+        state: fn(&W) -> ui::CheckState,
+    ) -> Result<FormValue<W, K, bool>, FormRegistrationError> {
+        self.bind_value(key, ports, move |window| match state(window) {
+            ui::CheckState::Checked => true,
+            ui::CheckState::Unchecked | ui::CheckState::Mixed => false,
+        })
+    }
     pub fn with_schema<P: 'static>(&self, schema: FormValue<W, K, P>) -> TypedFormBinding<W, K, P> {
         TypedFormBinding {
             binding: self.clone(),

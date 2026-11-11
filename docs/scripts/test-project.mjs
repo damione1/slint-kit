@@ -106,7 +106,7 @@ test('registration form publishes its schema module and keeps business main with
   assert.ok(main.trim().split('\n').length <= 15);
   const schema = fs.readFileSync(new URL('../quickstart/form/src/registration.rs', import.meta.url), 'utf8');
   assert.equal((schema.match(/\.bind_required\(/g) || []).length, 3);
-  assert.equal((schema.match(/\.bind_value\(/g) || []).length, 1);
+  assert.equal((schema.match(/\.bind_checked\(/g) || []).length, 1);
   assert.doesNotMatch(schema, /FieldSpec::\w+\(\)\.accept|pub fn parse/);
   for (const spec of ['text', 'email', 'date']) assert.ok(schema.includes(`FieldSpec::${spec}()`));
 });

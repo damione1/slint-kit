@@ -2,7 +2,6 @@
 use super::{App, RegistrationField};
 use slint_kit::{
     CivilDate, EmailAddress, FieldSpec, FormBinding, FormFieldPorts, TextValue, TypedFormBinding,
-    ui::CheckState,
 };
 pub struct Registration {
     pub name: TextValue,
@@ -73,7 +72,7 @@ impl Registration {
             )
             .unwrap();
         let consent = form
-            .bind_value(
+            .bind_checked(
                 RegistrationField::Consent,
                 FormFieldPorts {
                     snapshot: App::get_consent_field,
@@ -82,10 +81,7 @@ impl Registration {
                     reset: App::invoke_reset_consent,
                     set_error: App::set_consent_error,
                 },
-                |app| match app.get_consent_state() {
-                    CheckState::Checked => true,
-                    CheckState::Unchecked | CheckState::Mixed => false,
-                },
+                App::get_consent_state,
             )
             .unwrap();
         form.set_focus_fallback(App::invoke_focus_form);
