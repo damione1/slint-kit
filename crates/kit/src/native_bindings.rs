@@ -506,13 +506,8 @@ impl<W: ComponentHandle + 'static> FilePickerBinding<W> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::native_test_ui::PickerTestWindow;
     use slint::Model;
-
-    slint::slint! {
-        export component PickerTestWindow inherits Window {
-            in-out property <string> error;
-        }
-    }
 
     #[test]
     fn unsupported_picker_uses_capability_state_without_a_field_error() {
