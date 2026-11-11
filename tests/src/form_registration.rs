@@ -112,6 +112,26 @@ fn typed_parse_failure_is_rendered_without_submitting_and_can_be_corrected() {
     assert!(form.submit().is_ok());
 }
 #[test]
+fn fresh_form_windows_keep_the_requested_width_without_forced_resize() {
+    use slint::ComponentHandle;
+    i_slint_backend_testing::init_no_event_loop();
+    // The first show uses WindowProperties.layout_constraints().preferred,
+    // including its effective min/max bounds. set_size would bypass them.
+    macro_rules! check_initial_width {
+        ($window:ty, $width:expr) => {{
+            let app = <$window>::new().unwrap();
+            slint_kit::install(&app);
+            app.show().unwrap();
+            assert_eq!(app.window().size().width, $width);
+            app.hide().unwrap();
+        }};
+    }
+    check_initial_width!(crate::FormBehaviorFixture, 560);
+    check_initial_width!(crate::FormCatalogueEnglishFixture, 520);
+    check_initial_width!(crate::FormCatalogueFrenchFixture, 520);
+}
+
+#[test]
 fn schema_synchronous_callback_guards_rust_submission_and_resets_registered_fields() {
     use crate::FormBehaviorFixture;
     use registration_example::schema::Registration;

@@ -90,6 +90,7 @@ export component App inherits Window {
             }
             if root.consent-error != "": KitFieldError { theme: root.theme; text: root.consent-error; }
             HorizontalLayout {
+                alignment: start;
                 KitButton { theme: root.theme; text: "Register"; disabled: root.submitting; activated => { form.submit(); } }
                 KitButton { theme: root.theme; text: "Reset"; activated => { form.reset(); } }
             }

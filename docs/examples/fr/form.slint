@@ -33,6 +33,7 @@ export component Example inherits Window {
             consent := KitCheckbox { theme: root.theme; label: "Accepter les conditions"; required: true; required-message: "Ce champ est obligatoire."; }
             if root.consent-reported && !consent.validity.valid: KitFieldError { theme: root.theme; text: consent.validation-message; }
             HorizontalLayout {
+                alignment: start;
                 KitButton { theme: root.theme; text: "Envoyer"; activated => { form.submit(); } }
                 KitButton { theme: root.theme; text: "Réinitialiser"; activated => { form.reset(); } }
             }

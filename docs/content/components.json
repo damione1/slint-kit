@@ -3619,8 +3619,8 @@
           "example": "KitPressable {\n    focus-on-pointer: false;\n}"
         },
         "form-submit-on-return": {
-          "effect": "Participe au ticket Entrée du KitForm englobant après rejet par le hook clavier de l’hôte. Checkbox et Switch l’activent ; les actions ordinaires gardent leur activation Entrée. Hors formulaire, l’activation reste inchangée.",
-          "default": "false."
+          "effect": "Fait participer Entrée sans modificateur à l’envoi du KitForm englobant au lieu d’activer cet élément. Hors formulaire, l’activation ordinaire reste disponible. Espace conserve son action. Ce hook de composition vaut false par défaut ; les cases et interrupteurs l’activent.",
+          "default": "`false`."
         }
       },
       "callbacks": {
@@ -3644,8 +3644,8 @@
           "example": "KitPressable {\n    focus-on-pointer: false;\n}"
         },
         "form-submit-on-return": {
-          "effect": "Opt into an enclosing KitForm Return ticket after host key hooks reject the key. Checkbox and Switch enable this; ordinary actions keep their own Enter activation. Outside a form, activation is unchanged.",
-          "default": "false."
+          "effect": "Let unmodified Return participate in an enclosing KitForm submission instead of activating this pressable. Outside a form, ordinary activation remains. Space keeps its normal action. This composition hook defaults to false; checkbox and switch compositions opt in.",
+          "default": "`false`."
         }
       },
       "callbacks": {
