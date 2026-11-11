@@ -1,15 +1,15 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-mod registration;
+use slint::ComponentHandle;
 slint::include_modules!();
+slint_kit::form_schema!(Registration, App, RegistrationField, {
+    name: required(slint_kit::TextValue, slint_kit::FieldSpec::text(), "Check name"),
+    email: required(slint_kit::EmailAddress, slint_kit::FieldSpec::email(), "Check email"),
+    birth: required(slint_kit::CivilDate, slint_kit::FieldSpec::date(), "Check birth"),
+    consent: checked,
+});
 fn main() -> Result<(), slint::PlatformError> {
     let app = App::new()?;
     slint_kit::install(&app);
-    let form = registration::Registration::bind(&app);
-    app.on_send_form(slint_kit::action(&app, move |app| {
-        if let Ok(submission) = form.submit() {
-            app.set_result(submission.payload.receipt().into());
-            form.finish(submission.ticket, vec![]);
-        }
-    }));
-    slint::ComponentHandle::run(&app)
+    Registration::on_submit(&app, |app, data| app.set_result(data.email.as_str().into()));
+    app.run()
 }

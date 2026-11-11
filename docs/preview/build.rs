@@ -39,31 +39,11 @@ fn main() {
                 .expect("name compiled preview");
             let include = format!("include!(concat!(env!(\"OUT_DIR\"), \"/{module}.rs\"));");
             let source = if kind == "starter" {
-                let mut host = fs::read_to_string(&host)
+                let host = fs::read_to_string(&host)
                     .expect("starter Rust source")
                     .replace("slint::include_modules!();", &include)
                     .replace("pub fn main()", "fn main()")
                     .replace("fn main()", "pub fn run(options: crate::PreviewOptions)");
-                // Include companion Rust schema modules inside this isolated demo module.
-                for entry in fs::read_dir(starter.join("src")).expect("starter Rust sources") {
-                    let path = entry.expect("starter source").path();
-                    if path.extension().is_some_and(|extension| extension == "rs")
-                        && path.file_name().is_some_and(|name| name != "main.rs")
-                    {
-                        println!("cargo:rerun-if-changed={}", path.display());
-                        let name = path.file_stem().unwrap().to_str().unwrap();
-                        let declaration = format!("mod {name};");
-                        if host.contains(&declaration) {
-                            host = host.replace(
-                                &declaration,
-                                &format!(
-                                    "mod {name} {{ include!({:?}); }}",
-                                    path.to_str().unwrap()
-                                ),
-                            );
-                        }
-                    }
-                }
                 let creation = if host.contains("let app = ui::App::new()?;") {
                     "let app = ui::App::new()?;"
                 } else {

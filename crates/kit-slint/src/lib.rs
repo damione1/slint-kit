@@ -16,6 +16,9 @@ mod select;
 pub use select::*;
 #[cfg(feature = "adapter")]
 mod macros;
+#[cfg(feature = "adapter")]
+#[doc(hidden)]
+pub use paste::paste as __form_identifiers;
 
 #[cfg(feature = "adapter")]
 mod field;

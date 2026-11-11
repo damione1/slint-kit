@@ -68,14 +68,6 @@ version = "0.3.0"
             source += 'source = "registry+https://github.com/rust-lang/crates.io-index"\n'
         lock.write_text(source)
 
-    def test_companion_schema_sources_are_packaged_and_prepared(self):
-        folder = self.root / 'docs/quickstart/checkbox'
-        companion = folder / 'src/schema.rs'
-        companion.write_text('pub struct Registration;\n')
-        self.assertIn('src/schema.rs', starter_sources.source_files(folder))
-        prepared = starter_sources.prepare('local')['checkbox']
-        self.assertEqual((prepared / 'src/schema.rs').read_text(), companion.read_text())
-
     def test_local_builds_are_patched_but_public_manifests_are_registry_consumers(self):
         consumers = starter_sources.prepare('local')
         self.assertEqual(self.cargo.call_count, 1)

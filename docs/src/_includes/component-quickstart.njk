@@ -37,13 +37,3 @@ The kit supplies the component's behavior and styles; Rust callbacks connect its
 <a href="/quickstart/{{ component.slug }}/build.rs" download>build.rs</a> ·
 <a href="/quickstart/{{ component.slug }}/ui/app.slint" download>ui/app.slint</a> ·
 <a href="/quickstart/{{ component.slug }}/src/main.rs" download>src/main.rs</a></p>
-
-{% for source in quickstart.sources %}
-### {{ source }}
-
-```rust
-{{ source | quickstartSource(component.slug) | safe }}
-```
-
-<a href="/quickstart/{{ component.slug }}/{{ source }}" download>{{ source }}</a>
-{% endfor %}

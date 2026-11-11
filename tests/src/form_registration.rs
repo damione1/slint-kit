@@ -3,12 +3,14 @@ use slint_kit::{FormBinding, FormSubmitError};
 use std::{cell::Cell, rc::Rc};
 
 mod registration_example {
-    use crate::{FormBehaviorFixture as App, RegistrationField};
     pub mod schema {
-        include!(concat!(
-            env!("CARGO_MANIFEST_DIR"),
-            "/../docs/quickstart/form/src/registration.rs"
-        ));
+        use crate::{FormBehaviorFixture as App, RegistrationField};
+        slint_kit::form_schema!(Registration, App, RegistrationField, {
+            name: required(slint_kit::TextValue, slint_kit::FieldSpec::text(), "Check name"),
+            email: required(slint_kit::EmailAddress, slint_kit::FieldSpec::email(), "Check email"),
+            birth: required(slint_kit::CivilDate, slint_kit::FieldSpec::date(), "Check birth"),
+            consent: checked,
+        });
     }
 }
 #[test]
@@ -25,10 +27,6 @@ fn four_field_schema_returns_typed_values_and_routes_server_errors_to_the_stable
     assert_eq!(submission.payload.email.as_str(), "hello@example.com");
     assert_eq!(submission.payload.birth.iso_string(), "2026-10-19");
     assert!(submission.payload.consent);
-    assert_eq!(
-        submission.payload.receipt(),
-        "Registered hello@example.com (Ada, 2026-10-19, true)"
-    );
     assert!(form.finish(
         submission.ticket,
         vec![slint_kit::FieldError {
@@ -113,6 +111,41 @@ fn typed_parse_failure_is_rendered_without_submitting_and_can_be_corrected() {
     form.binding().field_edited(&RegistrationField::Birth);
     assert!(form.submit().is_ok());
 }
+#[test]
+fn schema_synchronous_callback_guards_rust_submission_and_resets_registered_fields() {
+    use crate::FormBehaviorFixture;
+    use registration_example::schema::Registration;
+    use slint::{ComponentHandle, Model};
+    i_slint_backend_testing::init_no_event_loop();
+    let app = FormBehaviorFixture::new().unwrap();
+    slint_kit::install(&app);
+    let calls = Rc::new(Cell::new(0));
+    let observed = calls.clone();
+    Registration::on_submit(&app, move |app, value| {
+        observed.set(observed.get() + 1);
+        app.set_result(value.email.as_str().into());
+    });
+    app.show().unwrap();
+    app.set_name_text("".into());
+    app.invoke_send_form();
+    assert_eq!(
+        calls.get(),
+        0,
+        "the Rust callback cannot bypass constraints"
+    );
+    assert!(app.get_errors().row_count() > 0);
+    app.invoke_reset_form();
+    assert_eq!(app.get_name_text(), "Ada");
+    assert_eq!(app.get_errors().row_count(), 0);
+    app.invoke_send_form();
+    assert_eq!(calls.get(), 1);
+    assert_eq!(app.get_result(), "hello@example.com");
+    assert!(
+        !app.get_submitting(),
+        "a synchronous response finishes its ticket"
+    );
+}
+
 #[test]
 fn mixed_seventeen_control_form_reports_before_focus_and_skips_unfocusable_invalid_files() {
     use crate::{MixedFormField, MixedFormFixture};
