@@ -158,7 +158,7 @@ macro_rules! form_schema {
                     let form = Self::bind(app);
                     app.on_send_form($crate::action(app, move |app| {
                         if let Ok(submission) = form.submit() {
-                            business(app, submission.payload);
+                            business(&app, submission.payload);
                             form.finish(submission.ticket, Vec::new());
                         }
                     }));
