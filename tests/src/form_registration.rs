@@ -111,6 +111,13 @@ fn typed_parse_failure_is_rendered_without_submitting_and_can_be_corrected() {
     form.binding().field_edited(&RegistrationField::Birth);
     assert!(form.submit().is_ok());
 }
+mod catalogue_english {
+    include!(concat!(env!("OUT_DIR"), "/form-en.rs"));
+}
+mod catalogue_french {
+    include!(concat!(env!("OUT_DIR"), "/form-fr.rs"));
+}
+
 #[test]
 fn fresh_form_windows_keep_the_requested_width_without_forced_resize() {
     use slint::ComponentHandle;
@@ -127,8 +134,8 @@ fn fresh_form_windows_keep_the_requested_width_without_forced_resize() {
         }};
     }
     check_initial_width!(crate::FormBehaviorFixture, 560);
-    check_initial_width!(crate::FormCatalogueEnglishFixture, 520);
-    check_initial_width!(crate::FormCatalogueFrenchFixture, 520);
+    check_initial_width!(catalogue_english::Example, 520);
+    check_initial_width!(catalogue_french::Example, 520);
 }
 
 #[test]
