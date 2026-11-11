@@ -11,7 +11,7 @@ export component App inherits Window {
     in property <bool> dirty;
     in property <bool> submitting;
     in property <[FormErrorRow]> errors;
-    in property <string> result: "Edit the fields, then Register or Reset.";
+    in property <string> result;
     callback validate-form() -> bool;
     callback send-form(); callback reset-form(); callback edited();
     callback field-edited(RegistrationField);
@@ -93,7 +93,7 @@ export component App inherits Window {
                 KitButton { theme: root.theme; text: "Register"; disabled: root.submitting; activated => { form.submit(); } }
                 KitButton { theme: root.theme; text: "Reset"; activated => { form.reset(); } }
             }
-            Text { text: root.result; color: root.theme.text-primary; wrap: word-wrap; }
+            Text { text: root.result != "" ? "Registered " + root.result : "Edit the fields, then Register or Reset."; color: root.theme.text-primary; wrap: word-wrap; }
         }
     }
 }
