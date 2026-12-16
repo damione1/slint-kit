@@ -8,9 +8,13 @@ permalink: "{{ 'changelog/' | localeUrl(locale) }}index.html"
 
 # Changelog
 
+## 0.10.0
+
+Slint Kit 0.10.0 ajoute `KitPager`, `KitLevelMeter`, `KitLevelWaveform`, `KitWaveformSeek`, `KitKeycap` et `KitOverline`, fait suivre aux anneaux de focus la seule saisie clavier grâce à `KitInputModality`, et ajoute des apparences facultatives aux composants existants. Les littéraux de thème complets doivent définir les nouveaux champs de `KitTheme`, `KitShape`, `KitTypography`, `KitGeometry` et `KitControlDensity`, les littéraux Rust de `TextFragment` doivent définir `muted`, et un `match` exhaustif sur `ButtonIntent` doit traiter `destructive-soft`. Le [changelog complet](https://github.com/damione1/slint-kit/blob/v0.10.0/CHANGELOG.md) détaille chaque changement.
+
 ## 0.9.1
 
-Slint Kit 0.9.1 ajoute `KitPager`, `KitLevelMeter`, `KitLevelWaveform`, `KitWaveformSeek`, `KitKeycap` et `KitOverline`, fait suivre aux anneaux de focus la seule saisie clavier grâce à `KitInputModality`, et ajoute des apparences facultatives aux composants existants. Les littéraux de thème complets doivent définir les nouveaux champs de `KitTheme`, `KitShape`, `KitTypography`, `KitGeometry` et `KitControlDensity`, les littéraux Rust de `TextFragment` doivent définir `muted`, et un `match` exhaustif sur `ButtonIntent` doit traiter `destructive-soft`. Le [changelog complet](https://github.com/damione1/slint-kit/blob/v0.9.1/CHANGELOG.md) détaille chaque changement.
+Remplacée par la 0.10.0. La 0.9.1 contenait les changements incompatibles ci-dessus alors qu'elle a été publiée comme correctif ; la 0.10.0 contient les mêmes changements. Utilisez la 0.10.0 à la place.
 
 ## 0.9.0 — Slint 1.19
 

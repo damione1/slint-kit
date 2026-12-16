@@ -11,7 +11,7 @@ permalink: "{{ 'guides/getting-started/' | localeUrl(locale) }}index.html"
 Slint Kit combines visual components with shared behavior: draft validation, typed Rust values and stable identity. [Why Slint Kit](/guides/why-slint-kit/) explains the kit and application responsibilities, with examples you can try.
 
 
-Install Slint Kit with **Rust {{ project.rust }}+** and **Slint {{ project.slint }}**, using matching runtime and build packages. See the [0.9.0 changelog and migration notes](/changelog/).
+Install Slint Kit with **Rust {{ project.rust }}+** and **Slint {{ project.slint }}**, using matching runtime and build packages. See the [0.10.0 changelog and the 0.9.0 migration notes](/changelog/).
 
 Applications use Rust edition 2024. The Slint compiler and runtime must match the kit’s versions.
 

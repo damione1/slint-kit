@@ -8,9 +8,13 @@ permalink: "{{ 'changelog/' | localeUrl(locale) }}index.html"
 
 # Changelog
 
+## 0.10.0
+
+Slint Kit 0.10.0 adds `KitPager`, `KitLevelMeter`, `KitLevelWaveform`, `KitWaveformSeek`, `KitKeycap` and `KitOverline`, makes focus rings follow keyboard input only through `KitInputModality`, and adds opt-in appearances to existing components. Complete theme literals must set the new `KitTheme`, `KitShape`, `KitTypography`, `KitGeometry` and `KitControlDensity` fields, Rust `TextFragment` literals must set `muted`, and exhaustive `ButtonIntent` matches must handle `destructive-soft`. The [full changelog](https://github.com/damione1/slint-kit/blob/v0.10.0/CHANGELOG.md) lists every change.
+
 ## 0.9.1
 
-Slint Kit 0.9.1 adds `KitPager`, `KitLevelMeter`, `KitLevelWaveform`, `KitWaveformSeek`, `KitKeycap` and `KitOverline`, makes focus rings follow keyboard input only through `KitInputModality`, and adds opt-in appearances to existing components. Complete theme literals must set the new `KitTheme`, `KitShape`, `KitTypography`, `KitGeometry` and `KitControlDensity` fields, Rust `TextFragment` literals must set `muted`, and exhaustive `ButtonIntent` matches must handle `destructive-soft`. The [full changelog](https://github.com/damione1/slint-kit/blob/v0.9.1/CHANGELOG.md) lists every change.
+Superseded by 0.10.0. Version 0.9.1 contained the breaking changes above although it was published as a patch release; 0.10.0 contains the same changes. Use 0.10.0 instead.
 
 ## 0.9.0 — Slint 1.19
 
