@@ -1,0 +1,24 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import { InterFont } from "@kit-fonts/inter.slint";
+import { KitButton, KitCard, KitPager, KitTheme, KitThemeContext, ButtonIntent } from "@kit";
+export component App inherits Window {
+    default-font-family: InterFont.family;
+    title: "Pager";
+    preferred-width: 480px; preferred-height: 300px;
+    max-width: 100000px; max-height: 100000px;
+    in-out property <KitTheme> theme: KitThemeContext.current;
+    in-out property <int> page: 1;
+    background: root.theme.canvas;
+
+    VerticalLayout { padding: 24px; spacing: 20px; alignment: start;
+        Text { text: "Set up in four steps"; color: root.theme.text-primary; font-size: 22px * root.theme.text-scale; font-weight: 600; wrap: word-wrap; }
+        Text { text: "The dots show where you are. Press one to jump to that step."; color: root.theme.text-secondary; wrap: word-wrap; }
+        KitCard { theme: root.theme;
+            KitPager { theme: root.theme; count: 4; index: root.page; interactive: true; accessible-name: "Setup progress"; activated(page) => { root.page = page; } }
+            HorizontalLayout { spacing: 8px; alignment: center;
+                KitButton { theme: root.theme; intent: ButtonIntent.secondary; text: "Back"; activated => { root.page = max(0, root.page - 1); } }
+                KitButton { theme: root.theme; text: "Next"; activated => { root.page = min(3, root.page + 1); } }
+            }
+        }
+    }
+}

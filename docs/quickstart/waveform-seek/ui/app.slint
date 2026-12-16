@@ -1,0 +1,26 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import { InterFont } from "@kit-fonts/inter.slint";
+import { KitCard, KitWaveformSeek, KitTheme, KitThemeContext } from "@kit";
+export component App inherits Window {
+    default-font-family: InterFont.family;
+    title: "Waveform seek bar";
+    preferred-width: 480px; preferred-height: 300px;
+    max-width: 100000px; max-height: 100000px;
+    in-out property <KitTheme> theme: KitThemeContext.current;
+    in-out property <float> position: 0.35;
+    background: root.theme.canvas;
+
+    VerticalLayout { padding: 24px; spacing: 20px; alignment: start;
+        Text { text: "Lecture recording"; color: root.theme.text-primary; font-size: 22px * root.theme.text-scale; font-weight: 600; wrap: word-wrap; }
+        Text { text: "Click, drag or use the arrow keys to move through the recording."; color: root.theme.text-secondary; wrap: word-wrap; }
+        KitCard { theme: root.theme;
+            KitWaveformSeek {
+                theme: root.theme; bars: 48; progress: root.position;
+                commands: "M0 0.27h0.6v0.46h-0.6z M1 0.195h0.6v0.61h-0.6z M2 0.27h0.6v0.46h-0.6z M3 0.275h0.6v0.45h-0.6z M4 0.34h0.6v0.32h-0.6z M5 0.265h0.6v0.47h-0.6z M6 0.135h0.6v0.73h-0.6z M7 0.205h0.6v0.59h-0.6z M8 0.14h0.6v0.72h-0.6z M9 0.22h0.6v0.56h-0.6z M10 0.205h0.6v0.59h-0.6z M11 0.225h0.6v0.55h-0.6z M12 0.41h0.6v0.18h-0.6z M13 0.16h0.6v0.68h-0.6z M14 0.195h0.6v0.61h-0.6z M15 0.195h0.6v0.61h-0.6z M16 0.415h0.6v0.17h-0.6z M17 0.42h0.6v0.16h-0.6z M18 0.335h0.6v0.33h-0.6z M19 0.29h0.6v0.42h-0.6z M20 0.215h0.6v0.57h-0.6z M21 0.25h0.6v0.5h-0.6z M22 0.195h0.6v0.61h-0.6z M23 0.31h0.6v0.38h-0.6z M24 0.215h0.6v0.57h-0.6z M25 0.205h0.6v0.59h-0.6z M26 0.31h0.6v0.38h-0.6z M27 0.075h0.6v0.85h-0.6z M28 0.19h0.6v0.62h-0.6z M29 0.125h0.6v0.75h-0.6z M30 0.305h0.6v0.39h-0.6z M31 0.32h0.6v0.36h-0.6z M32 0.28h0.6v0.44h-0.6z M33 0.255h0.6v0.49h-0.6z M34 0.18h0.6v0.64h-0.6z M35 0.22h0.6v0.56h-0.6z M36 0.29h0.6v0.42h-0.6z M37 0.34h0.6v0.32h-0.6z M38 0.295h0.6v0.41h-0.6z M39 0.125h0.6v0.75h-0.6z M40 0.325h0.6v0.35h-0.6z M41 0.22h0.6v0.56h-0.6z M42 0.2h0.6v0.6h-0.6z M43 0.395h0.6v0.21h-0.6z M44 0.24h0.6v0.52h-0.6z M45 0.115h0.6v0.77h-0.6z M46 0.405h0.6v0.19h-0.6z M47 0.275h0.6v0.45h-0.6z";
+                position-label: Math.round(root.position * 180) + " s"; accessible-name: "Playback position";
+                seek-requested(fraction) => { root.position = fraction; }
+            }
+            Text { text: "" + Math.round(root.position * 180) + " s / 180 s"; color: root.theme.text-secondary; }
+        }
+    }
+}

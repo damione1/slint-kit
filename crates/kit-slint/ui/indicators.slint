@@ -1,0 +1,162 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import { KitTheme, KitThemeContext, KitThemes, ButtonIntent, ButtonRecipe, ControlSize, ElevationLevel, Tone } from "theme.slint";
+import { KitPressable } from "button.slint";
+
+// A press target that paints nothing of its own: the pager draws the dot.
+global PagerRecipe {
+    public pure function target(base: ButtonRecipe) -> ButtonRecipe {
+        return {
+            fill: transparent, hover-fill: transparent,
+            pressed-fill: transparent, disabled-fill: transparent,
+            foreground: base.foreground, disabled-foreground: base.disabled-foreground,
+            border: transparent, radius: base.radius,
+            padding-inline: 0px, padding-block: 0px, border-width: 0px, height: 0px,
+            font-size: 0px, font-weight: base.font-weight, underline: false,
+            busy-mark-size: base.busy-mark-size, busy-mark-stroke: base.busy-mark-stroke,
+            elevation: ElevationLevel.none,
+            shadow: { offset-y: 0px, blur: 0px, spread: 0px, color: transparent },
+            focus: base.focus,
+        };
+    }
+}
+
+component PagerMark inherits Rectangle {
+    in property <KitTheme> theme;
+    in property <bool> reached;
+    in property <Tone> tone;
+    in property <length> inset;
+    in property <length> slot-width;
+    in property <length> slot-height;
+    x: root.inset;
+    y: (root.slot-height - self.height) / 2;
+    width: max(0px, root.slot-width - 2 * root.inset);
+    height: root.theme.spacing.unit * 2;
+    border-radius: self.height / 2;
+    background: root.reached ? KitThemes.tone-border(root.theme, root.tone, root.theme.text-secondary) : root.theme.border-strong;
+    animate background { duration: root.theme.reduced-motion ? 0ms : root.theme.motion.fast; }
+}
+
+component PagerButton inherits KitPressable {
+    in property <bool> reached;
+    in property <Tone> tone;
+    in property <length> inset;
+    recipe: PagerRecipe.target(KitThemes.button-recipe(root.theme, ButtonIntent.quiet, ControlSize.compact));
+    corner-radius: root.height / 2;
+    PagerMark {
+        theme: root.theme; reached: root.reached; tone: root.tone; inset: root.inset;
+        slot-width: root.width; slot-height: root.height;
+    }
+}
+
+component PagerCell inherits Rectangle {
+    in property <KitTheme> theme;
+    in property <bool> reached;
+    in property <Tone> tone;
+    in property <length> inset;
+    PagerMark {
+        theme: root.theme; reached: root.reached; tone: root.tone; inset: root.inset;
+        slot-width: root.width; slot-height: root.height;
+    }
+}
+
+// Page dots: the current page is a wider pill, and the dots up to and
+// including it are drawn in the tone's ink while later ones stay neutral.
+// The host owns `index` (zero-based); a press on another dot asks for that
+// page through `activated`. Without `interactive` the dots are only a
+// position indicator with no tab stop.
+export component KitPager inherits Rectangle {
+    in property <KitTheme> theme: KitThemeContext.current;
+    in property <int> count;
+    in property <int> index;
+    in property <string> accessible-name;
+    in property <bool> interactive;
+    in property <Tone> tone: Tone.accent;
+    // `{current}` and `{total}` are replaced; spoken as each dot's name.
+    in property <string> page-template: "Page {current} of {total}";
+    in property <string> current-label: "Current page";
+    callback activated(int);
+    private property <length> dot: root.theme.spacing.unit * 2;
+    private property <length> pill: root.theme.spacing.unit * 5.5;
+    private property <length> gap: root.theme.spacing.unit * 1.5;
+    private property <length> target-height: root.theme.spacing.unit * 6;
+    private property <int> current: max(0, min(root.index, root.count - 1));
+    private property <length> strip-width: root.count <= 0 ? 0px : root.count * (root.dot + root.gap) + (root.pill - root.dot);
+    private property <length> strip-height: root.interactive ? root.target-height : root.dot;
+    function position(page: int) -> string {
+        return root.page-template.replace-all("{current}", "" + (page + 1)).replace-all("{total}", "" + root.count);
+    }
+    accessible-role: groupbox;
+    accessible-label: root.accessible-name;
+    accessible-description: root.position(root.current);
+    min-width: root.strip-width;
+    preferred-width: root.strip-width;
+    horizontal-stretch: 1;
+    vertical-stretch: 0;
+    min-height: root.strip-height;
+    preferred-height: root.strip-height;
+    max-height: root.strip-height;
+    for page in root.count: Rectangle {
+        x: max(0px, (root.width - root.strip-width) / 2) + page * (root.dot + root.gap) + (page > root.current ? root.pill - root.dot : 0px);
+        y: (root.height - self.height) / 2;
+        width: (page == root.current ? root.pill : root.dot) + root.gap;
+        height: root.strip-height;
+        animate x, width { duration: root.theme.reduced-motion ? 0ms : root.theme.motion.base; easing: ease-in-out; }
+        if !root.interactive: PagerCell {
+            theme: root.theme; reached: page <= root.current; tone: root.tone; inset: root.gap / 2;
+        }
+        if root.interactive: PagerButton {
+            theme: root.theme; reached: page <= root.current; tone: root.tone; inset: root.gap / 2;
+            width: parent.width; height: parent.height;
+            accessible-name: root.position(page);
+            description: page == root.current ? root.current-label : "";
+            activated => { if (page != root.current) { root.activated(page); } }
+        }
+    }
+}
+
+component MeterBar inherits Rectangle {
+    in property <KitTheme> theme;
+    in property <bool> lit;
+    in property <Tone> tone;
+    border-radius: self.width / 2;
+    background: root.lit ? KitThemes.tone-border(root.theme, root.tone, root.theme.text-secondary) : root.theme.border-strong;
+}
+
+// Live input-level bars. `levels` gives each bar's height (0 to 1, missing
+// entries are 0) and `level` (0 to 1) lights that share of the bars from the
+// leading edge, so a host can draw a waveform shape and a current volume
+// from the same samples. Bars never resize the control: it is as tall as its
+// tallest bar. Presentation only, with no interaction.
+export component KitLevelMeter inherits Rectangle {
+    in property <KitTheme> theme: KitThemeContext.current;
+    in property <[float]> levels;
+    in property <float> level;
+    in property <int> bar-count: 27;
+    in property <Tone> tone: Tone.accent;
+    in property <string> accessible-name;
+    out property <int> lit-count: Math.round(clamp(root.level, 0, 1) * max(0, root.bar-count));
+    private property <length> bar-width: root.theme.spacing.unit * 0.75;
+    private property <length> bar-gap: root.theme.spacing.unit * 0.5;
+    private property <length> shortest: root.theme.spacing.unit * 2.5;
+    private property <length> tallest: root.theme.spacing.unit * 6.25;
+    private property <length> strip-width: root.bar-count <= 0 ? 0px : root.bar-count * root.bar-width + (root.bar-count - 1) * root.bar-gap;
+    accessible-role: progress-indicator;
+    accessible-label: root.accessible-name;
+    accessible-value: Math.round(clamp(root.level, 0, 1) * 100) + "%";
+    accessible-value-minimum: 0;
+    accessible-value-maximum: 100;
+    min-width: root.strip-width;
+    preferred-width: root.strip-width;
+    max-width: root.strip-width;
+    min-height: root.tallest;
+    preferred-height: root.tallest;
+    max-height: root.tallest;
+    for bar in root.bar-count: MeterBar {
+        theme: root.theme; tone: root.tone;
+        lit: bar < root.lit-count;
+        x: bar * (root.bar-width + root.bar-gap);
+        y: (root.height - self.height) / 2;
+        width: root.bar-width;
+        height: root.shortest + clamp(root.levels[bar], 0, 1) * (root.tallest - root.shortest);
+    }
+}

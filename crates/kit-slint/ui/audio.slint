@@ -1,0 +1,226 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import { KitTheme, KitThemeContext, KitThemes, Tone } from "theme.slint";
+import { KitModalContext } from "modal.slint";
+import { KitInputModality } from "focus.slint";
+
+component WaveformBar inherits Rectangle {
+    in property <KitTheme> theme;
+    in property <color> ink;
+    in property <float> level;
+    in property <length> bar-width;
+    in property <length> track-height;
+    width: root.bar-width;
+    height: root.level * root.track-height;
+    y: (root.track-height - self.height) / 2;
+    border-radius: self.width / 2;
+    background: root.ink;
+    opacity: 0.4 + root.level * 0.6;
+}
+
+// Live level bars drawn as a waveform strip. The host feeds `level` (0 to 1,
+// the current input volume) while `running`; the component owns a 33 ms tick
+// that eases the shown level toward it and travels two sines along the bars,
+// so the strip keeps moving between samples. When `running` is false the tick
+// stops and the bars hold their last shape. With `reduced-motion` the bars
+// follow the level only. Presentation only, hidden from assistive technology.
+export component KitLevelWaveform inherits Rectangle {
+    in property <KitTheme> theme: KitThemeContext.current;
+    in property <float> level;
+    in property <bool> running;
+    in property <int> bar-count: 52;
+    in property <length> bar-width: root.theme.spacing.unit * 0.75;
+    in property <length> bar-gap: root.theme.spacing.unit * 0.5;
+    in property <length> bars-height: root.theme.spacing.unit * 8;
+    in property <Tone> tone: Tone.accent;
+    // The bar colour, for a strip no tone names; it follows `tone` by default.
+    in property <color> ink: KitThemes.tone-border(root.theme, root.tone, root.theme.text-secondary);
+    out property <float> shown-level;
+    private property <float> phase-fast;
+    private property <float> phase-slow;
+    private property <length> strip-width: root.bar-count <= 0 ? 0px : root.bar-count * (root.bar-width + root.bar-gap) - root.bar-gap;
+    private property <float> ripple: root.theme.reduced-motion ? 0 : 1;
+    accessible-role: none;
+    clip: true;
+    min-width: 0px;
+    preferred-width: root.strip-width;
+    horizontal-stretch: 1;
+    vertical-stretch: 0;
+    min-height: root.bars-height;
+    preferred-height: root.bars-height;
+    max-height: root.bars-height;
+    Timer {
+        interval: 33ms;
+        running: root.running;
+        triggered => {
+            root.shown-level += (clamp(root.level, 0, 1) - root.shown-level) * 0.3;
+            root.phase-fast = Math.mod(root.phase-fast + 0.165, 6.283185);
+            root.phase-slow = Math.mod(root.phase-slow + 0.11, 6.283185);
+        }
+    }
+    for bar in root.bar-count: WaveformBar {
+        theme: root.theme; ink: root.ink;
+        bar-width: root.bar-width;
+        track-height: root.bars-height - root.theme.spacing.unit;
+        x: (root.width - root.strip-width) / 2 + bar * (root.bar-width + root.bar-gap);
+        level: max(0.05, min(1.0, root.shown-level
+            + root.ripple * (Math.sin((root.phase-fast + bar * 0.5) * 1rad) * 0.15
+            + Math.sin((bar * 0.3 + root.phase-slow) * 1rad) * 0.1)));
+    }
+}
+
+// The part of the bars between `from` and `to`. The played and unplayed parts
+// do not overlap, so no bar of one shows through the other.
+component BarStrip inherits Rectangle {
+    in property <KitTheme> theme;
+    in property <string> commands;
+    in property <int> bars;
+    in property <color> ink;
+    in property <length> full-width;
+    in property <length> full-height;
+    in property <length> from;
+    in property <length> to;
+    x: root.from;
+    y: 0px;
+    width: max(0px, root.to - root.from);
+    height: root.full-height;
+    clip: true;
+    Path {
+        x: -root.from;
+        y: 0px;
+        width: root.full-width;
+        height: root.height;
+        commands: root.commands;
+        viewbox-width: root.bars;
+        viewbox-height: 1;
+        fit: fill;
+        fill: root.ink;
+    }
+}
+
+// Seekable overview of a recording: the bars up to `progress` use the tone's
+// ink and the rest the theme's strong border colour. The host draws the bars
+// as one SVG path in a `bars` x 1 viewbox (`commands`) and owns the playback
+// position. A press and release asks for that position with
+// `seek-requested(fraction)`; with `drag-seeking` the bars follow the pointer
+// while it is held and `seek-preview(fraction)` reports each position until
+// the release. Left and Right arrows step by `step` (Home and End jump to the
+// ends) and also emit `seek-requested`. The strip is a slider whose value is
+// `position-label`. It sits in the modal layer `modal-layer` and stays inert
+// while another layer is open.
+export component KitWaveformSeek inherits Rectangle {
+    in property <KitTheme> theme: KitThemeContext.current;
+    in property <string> commands;
+    in property <int> bars;
+    in property <float> progress;
+    in property <string> position-label;
+    in property <string> accessible-name;
+    in property <bool> disabled;
+    in property <bool> drag-seeking: true;
+    in property <float> step: 0.05;
+    in property <Tone> tone: Tone.accent;
+    in property <int> modal-layer;
+    in property <length> strip-height: root.theme.spacing.unit * 12;
+    out property <bool> dragging;
+    out property <float> shown-progress: root.dragging ? root.drag-fraction : clamp(root.progress, 0, 1);
+    out property <bool> has-focus: keyboard.has-focus;
+    callback seek-requested(float);
+    callback seek-preview(float);
+    private property <float> drag-fraction;
+    private property <bool> inert: root.disabled || KitModalContext.inert(root.modal-layer);
+    pure function fraction-at(x: length) -> float {
+        return clamp(x / max(1px, root.width), 0, 1);
+    }
+    function nudge(delta: float) {
+        root.seek-requested(clamp(root.shown-progress + delta, 0, 1));
+    }
+    function release(x: length) {
+        if (!root.dragging) { return; }
+        root.dragging = false;
+        if (root.drag-seeking || (x >= 0px && x <= root.width)) {
+            root.seek-requested(root.fraction-at(x));
+        }
+    }
+    changed inert => {
+        if (root.inert) { root.dragging = false; }
+    }
+    min-height: root.strip-height;
+    preferred-height: root.strip-height;
+    max-height: root.strip-height;
+    horizontal-stretch: 1;
+    vertical-stretch: 0;
+    opacity: root.disabled ? 0.5 : 1;
+    border-radius: root.theme.shape.radius-control;
+    border-width: keyboard.has-focus && KitInputModality.keyboard ? root.theme.focus.width : 0px;
+    border-color: root.theme.focus.color;
+    accessible-role: slider;
+    accessible-label: root.accessible-name;
+    accessible-value: root.position-label;
+    accessible-value-minimum: 0;
+    accessible-value-maximum: 100;
+    accessible-value-step: root.step * 100;
+    accessible-enabled: !root.inert;
+    accessible-action-increment => { if (!root.inert) { root.nudge(root.step); } }
+    accessible-action-decrement => { if (!root.inert) { root.nudge(-root.step); } }
+    forward-focus: keyboard;
+    keyboard := FocusScope {
+        capture-key-pressed(event) => { KitInputModality.note-key(event); return reject; }
+        focus-gained(reason) => { KitInputModality.ring-on-focus(reason); }
+        enabled: !root.inert;
+        key-pressed(event) => {
+            if event.text == Key.LeftArrow { root.nudge(-root.step); return accept; }
+            if event.text == Key.RightArrow { root.nudge(root.step); return accept; }
+            if event.text == Key.Home { root.seek-requested(0); return accept; }
+            if event.text == Key.End { root.seek-requested(1); return accept; }
+            return reject;
+        }
+        focus-lost(reason) => { root.dragging = false; }
+    }
+    pointer := TouchArea {
+        enabled: !root.inert;
+        pointer-event(event) => {
+            if event.button != PointerEventButton.left && event.kind != PointerEventKind.cancel { return; }
+            if event.kind == PointerEventKind.down {
+                KitInputModality.note-pointer();
+                keyboard.focus();
+                root.dragging = true;
+                root.drag-fraction = root.fraction-at(self.mouse-x);
+                if root.drag-seeking { root.seek-preview(root.drag-fraction); }
+            } else if event.kind == PointerEventKind.up {
+                root.release(self.mouse-x);
+            } else if event.kind == PointerEventKind.cancel {
+                root.dragging = false;
+            }
+        }
+        moved => {
+            if self.pressed && root.dragging && root.drag-seeking {
+                root.drag-fraction = root.fraction-at(self.mouse-x);
+                root.seek-preview(root.drag-fraction);
+            }
+        }
+    }
+    if root.bars > 0: BarStrip {
+        theme: root.theme;
+        commands: root.commands;
+        bars: root.bars;
+        ink: KitThemes.tone-border(root.theme, root.tone, root.theme.text-secondary);
+        full-width: root.width;
+        full-height: root.height;
+        from: 0px;
+        to: root.width * root.shown-progress;
+    }
+    if root.bars > 0: BarStrip {
+        theme: root.theme;
+        commands: root.commands;
+        bars: root.bars;
+        ink: root.theme.border-strong;
+        full-width: root.width;
+        full-height: root.height;
+        from: root.width * root.shown-progress;
+        to: root.width;
+    }
+    if root.bars <= 0: Rectangle {
+        y: (root.height - self.height) / 2;
+        height: root.theme.spacing.unit / 2;
+        background: root.theme.border-strong;
+    }
+}

@@ -113,3 +113,5 @@ display.slint | 1px | (root.width - self.stroke-size) / 1px | arithmetic guard: 
 display.slint | 1px | (root.height - self.stroke-size) / 1px | arithmetic guard: unit conversion for the dashed edge's path coordinates
 display.slint | 1px | (root.corner-radius - self.stroke-size / 2) / 1px | arithmetic guard: unit conversion for the dashed edge's path coordinates
 display.slint | 4px | stroke-dash-array: [4px, 4px] | intrinsic geometry: Slint accepts only literal dash lengths
+audio.slint | 33ms | interval: 33ms | behaviour: level waveform tick period, about 30 frames a second
+audio.slint | 1px | max(1px, root.width) | arithmetic guard: avoids a division by zero for an unlaid seek strip

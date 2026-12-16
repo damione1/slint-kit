@@ -164,6 +164,10 @@ add('KitCollapse','KitCollapse { theme: root.theme; title: "What happens after I
 add('KitAccordion','KitAccordion { theme: root.theme; rows: [{ item: { token: 11, generation: 1, label: "Project permissions", description: "Members can read and edit all project notes.", disabled: false }, expanded: true }, { item: { token: 23, generation: 1, label: "Notification settings", description: "Choose how you receive updates.", disabled: false }, expanded: false }]; state: '+state+'; }',350)
 add('KitBreadcrumbs','KitBreadcrumbs { theme: root.theme; rows: [{ token: 11, generation: 1, label: "Workspace", disabled: false }, { token: 23, generation: 1, label: "Projects", disabled: false }, { token: 38, generation: 1, label: "Field notes", disabled: false }]; }')
 add('KitPagination','KitPagination { theme: root.theme; page-index: 2; page-count: 12; }')
+add('KitPager', 'KitPager { theme: root.theme; count: 4; index: 1; interactive: true; accessible-name: "Setup progress"; }', 160)
+add('KitLevelMeter', 'KitLevelMeter { theme: root.theme; level: 0.6; levels: [0.3, 0.6, 0.9, 0.5, 0.7, 0.4, 0.8, 0.6, 0.3]; bar-count: 9; accessible-name: "Input level"; }', 160)
+add('KitLevelWaveform', 'KitLevelWaveform { theme: root.theme; level: 0.5; }', 160)
+add('KitWaveformSeek', 'KitWaveformSeek { theme: root.theme; bars: 3; commands: "M0 0.3h0.6v0.4h-0.6z M1 0.1h0.6v0.8h-0.6z M2 0.4h0.6v0.2h-0.6z"; progress: 0.5; position-label: "0:30"; accessible-name: "Playback position"; }', 160)
 add('KitNotificationButton','KitNotificationButton { theme: root.theme; unread-count: 3; activated => { root.status = "Open notification center"; } }')
 add('KitNotificationCenter','KitNotificationCenter { theme: root.theme; height: 300px; rows: [{ item: { token: 11, generation: 1, label: "Darlene shared a document", description: "Research notes are ready for review.", disabled: false }, read: false }, { item: { token: 23, generation: 1, label: "Your export is ready", description: "Download the latest project archive.", disabled: false }, read: true }]; }',440)
 add('KitDrawer','KitDrawer { theme: root.theme; width: parent.width; height: parent.height; title: "Project details"; state: { open: true, topmost: true, busy: false }; actions: [{ token: 1, text: "Cancel", intent: ButtonIntent.secondary, disabled: false }, { token: 2, text: "Save changes", intent: ButtonIntent.primary, disabled: false }]; action-activated(token) => { root.status = "Action requested"; } '+txt('Field notes')+'KitTextField { theme: root.theme; label: "Project name"; text: "Field notes"; }'+' }',460)
@@ -241,6 +245,7 @@ geometry.update({
     'KitCard': (480, 300), 'KitCardBody': (440, 260),
     'KitCardFooter': (480, 220), 'KitHero': (520, 300),
     'KitFooter': (480, 240), 'KitDivider': (420, 270),
+    'KitPager': (360, 160), 'KitLevelMeter': (360, 160), 'KitLevelWaveform': (420, 160), 'KitWaveformSeek': (420, 180),
     'KitStat': (360, 210), 'KitKeycap': (360, 160), 'KitOverline': (360, 160), 'KitChatBubble': (440, 230),
     'KitSkeleton': (420, 200), 'KitEmptyState': (480, 310),
     'KitTimeline': (480, 350), 'KitSteps': (420, 280),

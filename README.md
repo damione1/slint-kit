@@ -91,15 +91,15 @@ Every change passes `cargo run -p xtask -- check` in CI:
 
 ## Try it
 
-Slint Kit 0.9.0 requires Rust 1.95 and Slint 1.19. Install matching packages from [crates.io](https://crates.io/crates/slint-kit) and Slint’s native dependencies. See the [changelog and migration notes](https://slint-kit.dev/changelog/) for the edition, import and scrolling changes:
+Slint Kit 0.9.1 requires Rust 1.95 and Slint 1.19. Install matching packages from [crates.io](https://crates.io/crates/slint-kit) and Slint’s native dependencies. See the [changelog and migration notes](https://slint-kit.dev/changelog/) for the edition, import and scrolling changes:
 
 ```toml
 [dependencies]
-slint-kit = "=0.9.0"
+slint-kit = "=0.9.1"
 slint = "~1.19.0"
 
 [build-dependencies]
-slint-kit-build = "=0.9.0"
+slint-kit-build = "=0.9.1"
 ```
 
 Compile your Slint UI with `slint_kit_build::compile("ui/app.slint")` in `build.rs`. Import components from `@kit`. See the [installation guide](https://slint-kit.dev/guides/getting-started/) or [consumption skill](.agents/skills/slint-kit/SKILL.md) for a complete application.

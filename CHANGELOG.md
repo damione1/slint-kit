@@ -1,6 +1,27 @@
 # Changelog
 
-## Unreleased
+## 0.9.1
+
+<!-- release-summary:start -->
+### Highlights
+
+- New components: `KitPager`, `KitLevelMeter`, `KitLevelWaveform`, `KitWaveformSeek`, `KitKeycap` and `KitOverline`. `slint-kit-build` gains `write_generated`.
+- Focus rings follow the web `:focus-visible` rule through the new `KitInputModality` global: a pointer press no longer leaves a ring.
+- New opt-in appearances and options on fields, selects, steppers, sliders, badges, alerts, avatars, cards, chat bubbles, empty states and text flows; shipped themes keep their rendering.
+- **Breaking for complete literals:** `KitTheme`, `KitShape`, `KitTypography`, `KitGeometry` and `KitControlDensity` gain fields, so complete theme literals must set them; Rust `TextFragment` literals must set `muted` or use `..Default::default()`; exhaustive matches on `ButtonIntent` must handle `destructive-soft`. Applications that copy and mutate a shipped theme are unaffected. Read the full changelog before upgrading a custom theme.
+
+### Points forts
+
+- Nouveaux composants : `KitPager`, `KitLevelMeter`, `KitLevelWaveform`, `KitWaveformSeek`, `KitKeycap` et `KitOverline`. `slint-kit-build` gagne `write_generated`.
+- Les anneaux de focus suivent la règle web `:focus-visible` grâce au nouveau global `KitInputModality` : un appui au pointeur ne laisse plus d'anneau.
+- Nouvelles apparences et options facultatives sur les champs, sélecteurs, compteurs, curseurs, badges, alertes, avatars, cartes, bulles de discussion, états vides et flux de texte ; les thèmes fournis gardent leur rendu.
+- **Rupture pour les littéraux complets :** `KitTheme`, `KitShape`, `KitTypography`, `KitGeometry` et `KitControlDensity` gagnent des champs, que les littéraux de thème complets doivent définir ; les littéraux Rust de `TextFragment` doivent définir `muted` ou utiliser `..Default::default()` ; un `match` exhaustif sur `ButtonIntent` doit traiter `destructive-soft`. Les applications qui copient et modifient un thème fourni ne sont pas concernées. Lisez le changelog complet avant de mettre à jour un thème personnalisé.
+<!-- release-summary:end -->
+
+### Changes / Changements
+
+- Added `KitPager` (page dots, optionally interactive), `KitLevelMeter` (live input-level bars with a lit share), `KitLevelWaveform` (an animated level strip that owns its tick and honours `reduced-motion`) and `KitWaveformSeek` (a seekable waveform overview that seeks by click, drag and keyboard and stays inert under another modal layer). `slint-kit-build` gains `write_generated`, which writes a Slint file generated into `OUT_DIR` dated like a stable input so Cargo does not rebuild the package on the next command.
+- Ajout de `KitPager` (points de page, éventuellement interactifs), `KitLevelMeter` (barres de niveau d'entrée en direct avec une part allumée), `KitLevelWaveform` (une bande de niveau animée qui possède son tick et respecte `reduced-motion`) et `KitWaveformSeek` (un aperçu en forme d'onde que l'on parcourt au clic, au glissement et au clavier, inerte sous une autre couche modale). `slint-kit-build` gagne `write_generated`, qui écrit un fichier Slint généré dans `OUT_DIR` daté comme une entrée stable, pour que Cargo ne reconstruise pas le paquet à la commande suivante.
 
 - Fixed focus rings appearing after pointer input: a clicked tab or slider no longer keeps a ring, and focus moved from code after a click (for example back to the button that closed a panel) stays quiet. The ring now follows the web `:focus-visible` rule through the new `KitInputModality` global, and `focus-indicated` paints only under keyboard input. A `KitTooltip` bound to `focus-visible` no longer appears for focus moved from code after a click. Tab and arrow navigation, and focus moved from code after keyboard input, still show it. A host that handles input itself reports it with `note-pointer()` and `note-key(event)`.
 - Correction d'anneaux de focus apparaissant après une saisie au pointeur : un onglet ou un curseur cliqué ne garde plus d'anneau, et un focus déplacé par le code après un clic (par exemple rendu au bouton qui a fermé un panneau) reste discret. L'anneau suit désormais la règle web `:focus-visible` grâce au nouveau global `KitInputModality`, et `focus-indicated` n'est dessiné que sous saisie clavier. Un `KitTooltip` lié à `focus-visible` n'apparaît plus pour un focus déplacé par le code après un clic. La navigation par Tab et par les flèches, ainsi qu'un focus déplacé par le code après une saisie clavier, l'affichent toujours. Une application qui traite elle-même la saisie la signale avec `note-pointer()` et `note-key(event)`.

@@ -8,6 +8,10 @@ permalink: "{{ 'changelog/' | localeUrl(locale) }}index.html"
 
 # Changelog
 
+## 0.9.1
+
+Slint Kit 0.9.1 adds `KitPager`, `KitLevelMeter`, `KitLevelWaveform`, `KitWaveformSeek`, `KitKeycap` and `KitOverline`, makes focus rings follow keyboard input only through `KitInputModality`, and adds opt-in appearances to existing components. Complete theme literals must set the new `KitTheme`, `KitShape`, `KitTypography`, `KitGeometry` and `KitControlDensity` fields, Rust `TextFragment` literals must set `muted`, and exhaustive `ButtonIntent` matches must handle `destructive-soft`. The [full changelog](https://github.com/damione1/slint-kit/blob/v0.9.1/CHANGELOG.md) lists every change.
+
 ## 0.9.0 — Slint 1.19
 
 Slint Kit 0.9.0 upgrades to Slint 1.19. Use matching 0.9.0 runtime and build packages; [Project setup](/guides/project-setup/) provides the manifest and source-checkout alternatives. Applications staying on an earlier release should keep its documentation and dependencies.
