@@ -1,21 +1,33 @@
 # Changelog
 
-## 0.9.1
+## 0.10.0
 
 <!-- release-summary:start -->
 ### Highlights
 
+- 0.10.0 contains every change first published as 0.9.1. That release contained breaking changes, so it is superseded and republished under a new minor version: upgrade from 0.9.0 or 0.9.1 to 0.10.0.
 - New components: `KitPager`, `KitLevelMeter`, `KitLevelWaveform`, `KitWaveformSeek`, `KitKeycap` and `KitOverline`. `slint-kit-build` gains `write_generated`.
 - Focus rings follow the web `:focus-visible` rule through the new `KitInputModality` global: a pointer press no longer leaves a ring.
 - New opt-in appearances and options on fields, selects, steppers, sliders, badges, alerts, avatars, cards, chat bubbles, empty states and text flows; shipped themes keep their rendering.
-- **Breaking for complete literals:** `KitTheme`, `KitShape`, `KitTypography`, `KitGeometry` and `KitControlDensity` gain fields, so complete theme literals must set them; Rust `TextFragment` literals must set `muted` or use `..Default::default()`; exhaustive matches on `ButtonIntent` must handle `destructive-soft`. Applications that copy and mutate a shipped theme are unaffected. Read the full changelog before upgrading a custom theme.
+- **Breaking changes since 0.9.0:**
+  - `KitTheme`, `KitShape`, `KitTypography`, `KitGeometry` and `KitControlDensity` gain fields, so complete theme literals must set them. Applications that copy and mutate a shipped theme are unaffected.
+  - Rust `TextFragment` literals must set `muted` or use `..Default::default()`.
+  - Exhaustive matches on `ButtonIntent` must handle `destructive-soft`.
+
+  Read the full changelog before upgrading a custom theme.
 
 ### Points forts
 
+- La 0.10.0 contient tous les changements publiés d'abord en 0.9.1. Cette version comportait des changements incompatibles : elle est remplacée et republiée sous une nouvelle version mineure. Passez de la 0.9.0 ou de la 0.9.1 à la 0.10.0.
 - Nouveaux composants : `KitPager`, `KitLevelMeter`, `KitLevelWaveform`, `KitWaveformSeek`, `KitKeycap` et `KitOverline`. `slint-kit-build` gagne `write_generated`.
 - Les anneaux de focus suivent la règle web `:focus-visible` grâce au nouveau global `KitInputModality` : un appui au pointeur ne laisse plus d'anneau.
 - Nouvelles apparences et options facultatives sur les champs, sélecteurs, compteurs, curseurs, badges, alertes, avatars, cartes, bulles de discussion, états vides et flux de texte ; les thèmes fournis gardent leur rendu.
-- **Rupture pour les littéraux complets :** `KitTheme`, `KitShape`, `KitTypography`, `KitGeometry` et `KitControlDensity` gagnent des champs, que les littéraux de thème complets doivent définir ; les littéraux Rust de `TextFragment` doivent définir `muted` ou utiliser `..Default::default()` ; un `match` exhaustif sur `ButtonIntent` doit traiter `destructive-soft`. Les applications qui copient et modifient un thème fourni ne sont pas concernées. Lisez le changelog complet avant de mettre à jour un thème personnalisé.
+- **Changements incompatibles depuis 0.9.0 :**
+  - `KitTheme`, `KitShape`, `KitTypography`, `KitGeometry` et `KitControlDensity` gagnent des champs, que les littéraux de thème complets doivent définir. Les applications qui copient et modifient un thème fourni ne sont pas concernées.
+  - Les littéraux Rust de `TextFragment` doivent définir `muted` ou utiliser `..Default::default()`.
+  - Un `match` exhaustif sur `ButtonIntent` doit traiter `destructive-soft`.
+
+  Lisez le changelog complet avant de mettre à jour un thème personnalisé.
 <!-- release-summary:end -->
 
 ### Changes / Changements
@@ -123,6 +135,12 @@
 
 - Added `KitFieldRow` for horizontal and stacked form composition, `KitText` for scaled presentation text, `KitImage` for uncropped artwork and `KitFocusBackground` for layered content with click-to-blur behavior. `KitDivider.orientation` adds a vertical rule.
 - Ajout de `KitFieldRow` pour les formulaires en ligne et empilés, de `KitText` pour le texte thémé, de `KitImage` pour les images non rognées et de `KitFocusBackground` pour la superposition avec défocalisation au clic. `KitDivider.orientation` permet un trait vertical.
+
+## 0.9.1
+
+Superseded by 0.10.0. Version 0.9.1 was published as a patch release although it contains the breaking changes listed under 0.10.0, so Cargo could select it for a `0.9` requirement. Version 0.10.0 contains the same changes; use it instead.
+
+Remplacée par la 0.10.0. La 0.9.1 a été publiée comme correctif alors qu'elle contient les changements incompatibles listés sous 0.10.0, si bien que Cargo pouvait la choisir pour une exigence `0.9`. La 0.10.0 contient les mêmes changements ; utilisez-la à la place.
 
 ## 0.9.0
 

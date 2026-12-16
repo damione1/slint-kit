@@ -20,7 +20,7 @@ The public documentation is [English at the site root](https://slint-kit.dev/) a
 - [Typed controller application](https://slint-kit.dev/guides/typed-example/): downloadable Cargo, build, Rust and Slint files, with callbacks connected.
 - [Controllers](https://slint-kit.dev/guides/controllers/), [themes and accessibility](https://slint-kit.dev/guides/themes/) and [native integration](https://slint-kit.dev/guides/native/): domain ownership, presentation and host services.
 
-For a registry consumer, inspect the source of its resolved package version when exact signatures matter; `cargo metadata --format-version 1` reports package manifest paths. The relative source links below are shortcuts when this skill lives in a toolkit checkout. If they are unavailable, use the installed package sources or the [published package source](https://docs.rs/crate/slint-kit-slint/0.9.0/source/). Keep runtime and build dependencies on the same release line (`"0.9"` for 0.9 packages).
+For a registry consumer, inspect the source of its resolved package version when exact signatures matter; `cargo metadata --format-version 1` reports package manifest paths. The relative source links below are shortcuts when this skill lives in a toolkit checkout. If they are unavailable, use the installed package sources or the [published package source](https://docs.rs/crate/slint-kit-slint/0.10.0/source/). Keep runtime and build dependencies on the same release line (`"0.10"` for 0.10 packages).
 
 ## Desktop, mobile, web and embedded targets
 
@@ -30,9 +30,9 @@ Slint also supports WebAssembly, embedded Linux (including Yocto/Buildroot/Toriz
 
 ## Wire the consumer
 
-Slint Kit 0.9.0 requires Rust 1.95 and Slint 1.19. The following dependencies select matching `develop` sources; for the release use `slint-kit = "=0.9.0"` and `slint-kit-build = "=0.9.0"` with the same Slint pin and features.
+Slint Kit 0.10.0 requires Rust 1.95 and Slint 1.19. The following dependencies select matching `develop` sources; for the release use `slint-kit = "=0.10.0"` and `slint-kit-build = "=0.10.0"` with the same Slint pin and features.
 
-For a new 0.9.0 application, the source CLI is installed with `cargo install --git https://github.com/damione1/slint-kit --tag v0.9.0 slint-kit-cli --locked`. Run `slint-kit new my-app`, or add `--web` for desktop plus WASM preview; then run Cargo inside the new directory. Existing paths are never overwritten. `--name my-app` separates a portable Cargo name from a directory containing spaces or Unicode. The generated manifest/build helper share the component-download template; the Rust factory installs once and connects a weak-window action. See the bilingual project-setup guide for browser tooling and renderer differences. No CLI registry publication is assumed. For source development before a matching package is published, replace the generated kit runtime/build pins with the matching `develop` dependencies below before running Cargo.
+For a new 0.10.0 application, the source CLI is installed with `cargo install --git https://github.com/damione1/slint-kit --tag v0.10.0 slint-kit-cli --locked`. Run `slint-kit new my-app`, or add `--web` for desktop plus WASM preview; then run Cargo inside the new directory. Existing paths are never overwritten. `--name my-app` separates a portable Cargo name from a directory containing spaces or Unicode. The generated manifest/build helper share the component-download template; the Rust factory installs once and connects a weak-window action. See the bilingual project-setup guide for browser tooling and renderer differences. No CLI registry publication is assumed. For source development before a matching package is published, replace the generated kit runtime/build pins with the matching `develop` dependencies below before running Cargo.
 
 Merge these source dependencies into the application’s `Cargo.toml`:
 

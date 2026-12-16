@@ -4,11 +4,11 @@ The domain and interaction engine behind [Slint Kit](https://slint-kit.dev/guide
 
 These shared rules let the UI and Rust business boundary validate the same candidate without replacing native editing. Applications normally use the `slint-kit` facade, which re-exports the domain types. See [typed form validation](https://slint-kit.dev/guides/forms/) and [stable collection identity](https://slint-kit.dev/guides/controllers/) ([français](https://slint-kit.dev/fr/guides/why-slint-kit/)).
 
-Use matching Slint Kit 0.9.1 packages with Rust 1.95 and Slint 1.19. See the [migration notes](https://slint-kit.dev/changelog/) before upgrading from an earlier release.
+Use matching Slint Kit 0.10.0 packages with Rust 1.95 and Slint 1.19. See the [migration notes](https://slint-kit.dev/changelog/) before upgrading from an earlier release.
 
 ```toml
 [dependencies]
-slint-kit-core = { version = "=0.9.1" }
+slint-kit-core = { version = "=0.10.0" }
 ```
 
 For applications, start with the [`slint-kit` facade](https://crates.io/crates/slint-kit) and [`slint-kit-build`](https://crates.io/crates/slint-kit-build). Rust 1.95 or later is required.

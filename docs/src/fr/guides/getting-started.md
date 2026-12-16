@@ -11,7 +11,7 @@ permalink: "{{ 'guides/getting-started/' | localeUrl(locale) }}index.html"
 Slint Kit associe composants visuels et comportements partagés : validation des brouillons, valeurs Rust typées et identités stables. Le [guide Pourquoi Slint Kit](/fr/guides/why-slint-kit/) présente les responsabilités du kit et de votre application, avec des exemples à essayer.
 
 
-Installez Slint Kit avec **Rust {{ project.rust }}+** et **Slint {{ project.slint }}**, en utilisant des paquets runtime et build correspondants. Consultez le [changelog et la migration 0.9.0](/fr/changelog/).
+Installez Slint Kit avec **Rust {{ project.rust }}+** et **Slint {{ project.slint }}**, en utilisant des paquets runtime et build correspondants. Consultez le [changelog 0.10.0 et la migration 0.9.0](/fr/changelog/).
 
 Les applications utilisent l’édition Rust 2024. Le compilateur et le runtime Slint doivent correspondre aux versions du kit.
 
