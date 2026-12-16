@@ -99,6 +99,21 @@ fn write_if_changed(path: &Path, contents: &str) -> std::io::Result<()> {
     std::fs::write(path, contents)
 }
 
+/// Writes a Slint file generated into `OUT_DIR`, dated like `input`.
+///
+/// Slint registers such a file as a build-script input, and Cargo reruns the
+/// script when an input is newer than the run, so a plain write would rebuild
+/// the package on the next command. `input` must be a stable file the script
+/// also registers; the contents may only change when the script reruns anyway.
+pub fn write_generated(path: &Path, contents: &str, input: &Path) -> std::io::Result<()> {
+    write_if_changed(path, contents)?;
+    let modified = std::fs::metadata(input)?.modified()?;
+    std::fs::File::options()
+        .write(true)
+        .open(path)?
+        .set_modified(modified)
+}
+
 // Slint import strings are literal paths, not Rust strings: Debug escaping
 // changes Windows prefixes and separators instead of quoting them for Slint.
 fn import_literal(source: &Path) -> std::io::Result<String> {
@@ -324,6 +339,30 @@ mod tests {
             std::fs::read_to_string(&wrapper).unwrap(),
             "export * from \"other.slint\";\n"
         );
+        std::fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn a_generated_file_is_dated_like_its_input() {
+        let directory = std::env::temp_dir().join(format!("kit-generated-{}", std::process::id()));
+        std::fs::create_dir_all(&directory).unwrap();
+        let (input, output) = (directory.join("input.slint"), directory.join("out.slint"));
+        std::fs::write(&input, "input").unwrap();
+        let past = std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000);
+        std::fs::File::options()
+            .write(true)
+            .open(&input)
+            .unwrap()
+            .set_modified(past)
+            .unwrap();
+        for contents in ["first", "first", "second"] {
+            write_generated(&output, contents, &input).unwrap();
+            assert_eq!(std::fs::read_to_string(&output).unwrap(), contents);
+            assert_eq!(
+                std::fs::metadata(&output).unwrap().modified().unwrap(),
+                past
+            );
+        }
         std::fs::remove_dir_all(directory).unwrap();
     }
 }

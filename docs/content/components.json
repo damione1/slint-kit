@@ -13374,5 +13374,341 @@
       },
       "states": "Littéral, activable, survolé, pressé, focalisé au clavier ou inerte. La navigation logique suit le token lors des mutations du modèle. Le suffixe d’un mot replié suit l’avance réellement composée de sa dernière ligne."
     }
+  },
+  "KitPager": {
+    "en": {
+      "summary": "Page dots that show the current step of a short sequence.",
+      "usage": "Set `count` and the zero-based `index` the host owns, and name the group with `accessible-name`. Set `interactive: true` to make every dot a button, then move the page from `activated(page)` and update `index`. Use `KitSteps` when the steps need titles.",
+      "behavior": "The current page is a wider pill and the dots up to and including it use the ink of `tone`; later dots use the theme strong border colour. `index` is clamped to `count`, and the strip centres itself in the width it is given. The group describes the current position through `page-template`. An interactive dot is named by `page-template`, reachable with Tab and operated with Space or Return; pressing the current dot emits nothing. Without `interactive` there is no tab stop. Sizes follow the theme spacing unit and the width animation honours `reduced-motion`.",
+      "label": "Pager",
+      "seoTitle": "Page dots for Slint",
+      "related": [
+        "KitSteps",
+        "KitCarousel",
+        "KitPagination"
+      ],
+      "properties": {
+        "count": {
+          "effect": "Number of pages, one dot each.",
+          "default": "0"
+        },
+        "index": {
+          "effect": "Zero-based current page, owned by the host and clamped to `count`.",
+          "default": "0"
+        },
+        "interactive": {
+          "effect": "Makes every dot a button that emits `activated(page)` for another page.",
+          "default": "false"
+        },
+        "tone": {
+          "effect": "Ink of the current and earlier dots.",
+          "default": "Tone.accent"
+        },
+        "page-template": {
+          "effect": "Accessible position text; `{current}` and `{total}` are replaced.",
+          "default": "\"Page {current} of {total}\"",
+          "example": "KitPager { count: 4; index: 1; page-template: \"Step {current} of {total}\"; }"
+        },
+        "current-label": {
+          "effect": "Accessible description of the current dot when `interactive` is set.",
+          "default": "\"Current page\""
+        }
+      }
+    },
+    "fr": {
+      "summary": "Points de page qui montrent l’étape courante d’une courte séquence.",
+      "usage": "Renseignez `count` et l’`index` (à partir de zéro) que possède l’hôte, et nommez le groupe avec `accessible-name`. Avec `interactive: true`, chaque point devient un bouton : changez de page depuis `activated(page)` puis mettez `index` à jour. Utilisez `KitSteps` quand les étapes ont besoin de titres.",
+      "behavior": "La page courante est une pastille plus large et les points jusqu’à elle comprise prennent l’encre de `tone` ; les suivants prennent la couleur de bordure forte du thème. `index` est borné par `count` et la bande se centre dans la largeur qui lui est donnée. Le groupe décrit la position courante grâce à `page-template`. Un point interactif est nommé par `page-template`, atteignable avec Tab et activé avec Espace ou Entrée ; un appui sur le point courant n’émet rien. Sans `interactive`, il n’y a pas d’arrêt de tabulation. Les dimensions suivent l’unité d’espacement du thème et l’animation de largeur respecte `reduced-motion`.",
+      "label": "Points de page",
+      "seoTitle": "Points de page pour Slint",
+      "related": [
+        "KitSteps",
+        "KitCarousel",
+        "KitPagination"
+      ],
+      "properties": {
+        "count": {
+          "effect": "Nombre de pages, un point chacune.",
+          "default": "0"
+        },
+        "index": {
+          "effect": "Page courante à partir de zéro, possédée par l’hôte et bornée par `count`.",
+          "default": "0"
+        },
+        "interactive": {
+          "effect": "Fait de chaque point un bouton qui émet `activated(page)` pour une autre page.",
+          "default": "false"
+        },
+        "tone": {
+          "effect": "Encre du point courant et des points précédents.",
+          "default": "Tone.accent"
+        },
+        "page-template": {
+          "effect": "Texte accessible de la position ; `{current}` et `{total}` sont remplacés.",
+          "default": "\"Page {current} of {total}\"",
+          "example": "KitPager { count: 4; index: 1; page-template: \"Étape {current} sur {total}\"; }"
+        },
+        "current-label": {
+          "effect": "Description accessible du point courant lorsque `interactive` est actif.",
+          "default": "\"Current page\""
+        }
+      }
+    }
+  },
+  "KitLevelMeter": {
+    "en": {
+      "summary": "Live input-level bars with a lit share for the current volume.",
+      "usage": "Feed `levels` (one height per bar, 0 to 1) and `level` (0 to 1) from the same samples, and name the meter with `accessible-name`. Use `KitLevelWaveform` for an animated strip that needs only the level, and `KitProgress` for task progress.",
+      "behavior": "Missing `levels` entries are 0 and values are clamped. `level` lights that share of the `bar-count` bars from the leading edge and is exposed as `lit-count`. The control is as tall as its tallest bar whatever the levels, so it never resizes its parent. It is announced as a progress indicator with the level as a rounded percentage and has no interaction.",
+      "label": "Level meter",
+      "seoTitle": "Input level meter for Slint",
+      "related": [
+        "KitLevelWaveform",
+        "KitProgress"
+      ],
+      "properties": {
+        "levels": {
+          "effect": "Height of each bar from 0 to 1; missing entries are 0.",
+          "default": "empty"
+        },
+        "level": {
+          "effect": "Share of the bars lit from the leading edge, from 0 to 1.",
+          "default": "0"
+        },
+        "bar-count": {
+          "effect": "Number of bars.",
+          "default": "27"
+        },
+        "tone": {
+          "effect": "Ink of the lit bars.",
+          "default": "Tone.accent",
+          "example": "KitLevelMeter { level: 0.6; tone: Tone.success; accessible-name: \"Input level\"; }"
+        }
+      }
+    },
+    "fr": {
+      "summary": "Barres de niveau d’entrée en direct, avec une part allumée pour le volume courant.",
+      "usage": "Alimentez `levels` (une hauteur par barre, de 0 à 1) et `level` (de 0 à 1) à partir des mêmes échantillons, et nommez l’indicateur avec `accessible-name`. Utilisez `KitLevelWaveform` pour une bande animée qui n’a besoin que du niveau, et `KitProgress` pour l’avancement d’une tâche.",
+      "behavior": "Les entrées manquantes de `levels` valent 0 et les valeurs sont bornées. `level` allume cette part des `bar-count` barres depuis le bord de départ et est exposé par `lit-count`. Le contrôle a la hauteur de sa barre la plus haute quels que soient les niveaux : il ne redimensionne jamais son parent. Il est annoncé comme indicateur de progression, le niveau étant donné en pourcentage arrondi, et n’a aucune interaction.",
+      "label": "Indicateur de niveau",
+      "seoTitle": "Indicateur de niveau d’entrée pour Slint",
+      "related": [
+        "KitLevelWaveform",
+        "KitProgress"
+      ],
+      "properties": {
+        "levels": {
+          "effect": "Hauteur de chaque barre de 0 à 1 ; les entrées manquantes valent 0.",
+          "default": "vide"
+        },
+        "level": {
+          "effect": "Part des barres allumées depuis le bord de départ, de 0 à 1.",
+          "default": "0"
+        },
+        "bar-count": {
+          "effect": "Nombre de barres.",
+          "default": "27"
+        },
+        "tone": {
+          "effect": "Encre des barres allumées.",
+          "default": "Tone.accent",
+          "example": "KitLevelMeter { level: 0.6; tone: Tone.success; accessible-name: \"Niveau d’entrée\"; }"
+        }
+      }
+    }
+  },
+  "KitLevelWaveform": {
+    "en": {
+      "summary": "Animated waveform strip that follows a live input level.",
+      "usage": "Set `level` (0 to 1) from the input and `running` while recording. Pair the strip with a text or a `KitLevelMeter` when the level matters to assistive technology, because the strip is hidden from it.",
+      "behavior": "While `running`, a 33 ms tick eases `shown-level` toward `level` and travels two sines along the bars, so the strip keeps moving between samples. When `running` is false the tick stops and the bars hold their last shape. With `reduced-motion` the bars follow the level only. The bars are centred in the given width and clipped at its edges; the control is as tall as `bars-height`.",
+      "label": "Level waveform",
+      "seoTitle": "Live level waveform for Slint",
+      "related": [
+        "KitLevelMeter",
+        "KitWaveformSeek"
+      ],
+      "properties": {
+        "level": {
+          "effect": "Input level from 0 to 1, clamped.",
+          "default": "0"
+        },
+        "running": {
+          "effect": "Runs the tick; when false the bars hold their shape.",
+          "default": "false",
+          "example": "KitLevelWaveform { level: 0.5; running: true; }"
+        },
+        "bar-count": {
+          "effect": "Number of bars.",
+          "default": "52"
+        },
+        "bar-width": {
+          "effect": "Width of one bar.",
+          "default": "0.75 spacing units"
+        },
+        "bar-gap": {
+          "effect": "Gap between bars.",
+          "default": "0.5 spacing units"
+        },
+        "bars-height": {
+          "effect": "Height of the strip.",
+          "default": "8 spacing units"
+        },
+        "tone": {
+          "effect": "Ink of the bars.",
+          "default": "Tone.accent"
+        },
+        "ink": {
+          "effect": "Explicit bar colour for a strip no tone names; follows `tone` by default."
+        }
+      }
+    },
+    "fr": {
+      "summary": "Bande de forme d’onde animée qui suit un niveau d’entrée en direct.",
+      "usage": "Renseignez `level` (de 0 à 1) depuis l’entrée et `running` pendant l’enregistrement. Associez la bande à un texte ou à un `KitLevelMeter` quand le niveau compte pour les technologies d’assistance, car la bande leur est masquée.",
+      "behavior": "Tant que `running` est vrai, un tick de 33 ms rapproche `shown-level` de `level` et fait voyager deux sinusoïdes le long des barres, si bien que la bande continue de bouger entre deux échantillons. Quand `running` est faux, le tick s’arrête et les barres gardent leur dernière forme. Avec `reduced-motion`, les barres ne suivent que le niveau. Les barres sont centrées dans la largeur donnée et coupées à ses bords ; le contrôle a la hauteur de `bars-height`.",
+      "label": "Forme d’onde de niveau",
+      "seoTitle": "Forme d’onde de niveau en direct pour Slint",
+      "related": [
+        "KitLevelMeter",
+        "KitWaveformSeek"
+      ],
+      "properties": {
+        "level": {
+          "effect": "Niveau d’entrée de 0 à 1, borné.",
+          "default": "0"
+        },
+        "running": {
+          "effect": "Fait tourner le tick ; à faux, les barres gardent leur forme.",
+          "default": "false",
+          "example": "KitLevelWaveform { level: 0.5; running: true; }"
+        },
+        "bar-count": {
+          "effect": "Nombre de barres.",
+          "default": "52"
+        },
+        "bar-width": {
+          "effect": "Largeur d’une barre.",
+          "default": "0,75 unité d’espacement"
+        },
+        "bar-gap": {
+          "effect": "Espace entre les barres.",
+          "default": "0,5 unité d’espacement"
+        },
+        "bars-height": {
+          "effect": "Hauteur de la bande.",
+          "default": "8 unités d’espacement"
+        },
+        "tone": {
+          "effect": "Encre des barres.",
+          "default": "Tone.accent"
+        },
+        "ink": {
+          "effect": "Couleur explicite des barres lorsqu’aucun ton ne convient ; suit `tone` par défaut."
+        }
+      }
+    }
+  },
+  "KitWaveformSeek": {
+    "en": {
+      "summary": "Seekable waveform overview of a recording.",
+      "usage": "Draw the bars as one SVG path in `commands` (one closed bar per sample in a `bars` x 1 viewbox), bind `progress` to the playback position, name the slider with `accessible-name` and give the position as `position-label`. Seek from `seek-requested(fraction)` and update `progress`; use `seek-preview(fraction)` to show the time while dragging.",
+      "behavior": "Bars up to `progress` use the ink of `tone` and the rest the theme strong border colour; without bars a flat baseline is drawn and seeking still works. A press and release emits one `seek-requested`. With `drag-seeking` the bars follow the pointer and `seek-preview` reports each position until the release, even outside the strip; without it only a release inside the strip seeks. Left and Right step by `step`, Home and End jump to the ends. A press takes focus without a ring; the ring shows for keyboard input only. `disabled` or another open modal layer than `modal-layer` makes the strip inert.",
+      "label": "Waveform seek bar",
+      "seoTitle": "Seekable waveform for Slint",
+      "related": [
+        "KitSlider",
+        "KitLevelWaveform"
+      ],
+      "properties": {
+        "commands": {
+          "effect": "SVG path of the bars in a `bars` x 1 viewbox.",
+          "default": "empty"
+        },
+        "bars": {
+          "effect": "Width of the viewbox, one unit per bar; 0 draws a baseline.",
+          "default": "0"
+        },
+        "progress": {
+          "effect": "Playback position from 0 to 1, owned by the host.",
+          "default": "0"
+        },
+        "position-label": {
+          "effect": "Accessible value of the slider, such as the elapsed time.",
+          "default": "empty"
+        },
+        "drag-seeking": {
+          "effect": "Lets the bars follow a held pointer and report `seek-preview`.",
+          "default": "true"
+        },
+        "step": {
+          "effect": "Fraction moved by the arrow keys and the accessible actions.",
+          "default": "0.05"
+        },
+        "tone": {
+          "effect": "Ink of the played bars.",
+          "default": "Tone.accent"
+        },
+        "modal-layer": {
+          "effect": "Modal layer the strip belongs to; another open layer makes it inert.",
+          "default": "0"
+        },
+        "strip-height": {
+          "effect": "Height of the strip.",
+          "default": "12 spacing units",
+          "example": "KitWaveformSeek { bars: 3; commands: \"M0 0.3h0.6v0.4h-0.6z M1 0.1h0.6v0.8h-0.6z M2 0.4h0.6v0.2h-0.6z\"; progress: 0.5; position-label: \"0:30\"; accessible-name: \"Playback position\"; }"
+        }
+      }
+    },
+    "fr": {
+      "summary": "Aperçu en forme d’onde d’un enregistrement, que l’on peut parcourir.",
+      "usage": "Dessinez les barres en un seul chemin SVG dans `commands` (une barre fermée par échantillon dans une boîte de vue `bars` x 1), liez `progress` à la position de lecture, nommez le curseur avec `accessible-name` et donnez la position dans `position-label`. Déplacez la lecture depuis `seek-requested(fraction)` et mettez `progress` à jour ; utilisez `seek-preview(fraction)` pour afficher le temps pendant le glissement.",
+      "behavior": "Les barres jusqu’à `progress` prennent l’encre de `tone`, les autres la couleur de bordure forte du thème ; sans barres, une ligne plate est dessinée et la navigation fonctionne toujours. Un appui puis un relâchement émettent un seul `seek-requested`. Avec `drag-seeking`, les barres suivent le pointeur et `seek-preview` signale chaque position jusqu’au relâchement, même hors de la bande ; sans lui, seul un relâchement dans la bande déplace la position. Gauche et Droite avancent de `step`, Début et Fin vont aux extrémités. Un appui prend le focus sans anneau ; l’anneau n’apparaît que sous saisie clavier. `disabled` ou une couche modale ouverte autre que `modal-layer` rendent la bande inerte.",
+      "label": "Barre de lecture en forme d’onde",
+      "seoTitle": "Forme d’onde navigable pour Slint",
+      "related": [
+        "KitSlider",
+        "KitLevelWaveform"
+      ],
+      "properties": {
+        "commands": {
+          "effect": "Chemin SVG des barres dans une boîte de vue `bars` x 1.",
+          "default": "vide"
+        },
+        "bars": {
+          "effect": "Largeur de la boîte de vue, une unité par barre ; 0 dessine une ligne de base.",
+          "default": "0"
+        },
+        "progress": {
+          "effect": "Position de lecture de 0 à 1, possédée par l’hôte.",
+          "default": "0"
+        },
+        "position-label": {
+          "effect": "Valeur accessible du curseur, par exemple le temps écoulé.",
+          "default": "vide"
+        },
+        "drag-seeking": {
+          "effect": "Laisse les barres suivre un pointeur maintenu et signaler `seek-preview`.",
+          "default": "true"
+        },
+        "step": {
+          "effect": "Fraction parcourue par les flèches et les actions accessibles.",
+          "default": "0.05"
+        },
+        "tone": {
+          "effect": "Encre des barres déjà lues.",
+          "default": "Tone.accent"
+        },
+        "modal-layer": {
+          "effect": "Couche modale de la bande ; une autre couche ouverte la rend inerte.",
+          "default": "0"
+        },
+        "strip-height": {
+          "effect": "Hauteur de la bande.",
+          "default": "12 unités d’espacement",
+          "example": "KitWaveformSeek { bars: 3; commands: \"M0 0.3h0.6v0.4h-0.6z M1 0.1h0.6v0.8h-0.6z M2 0.4h0.6v0.2h-0.6z\"; progress: 0.5; position-label: \"0:30\"; accessible-name: \"Position de lecture\"; }"
+        }
+      }
+    }
   }
 }
