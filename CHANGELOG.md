@@ -1,5 +1,129 @@
 # Changelog
 
+## 0.9.1
+
+<!-- release-summary:start -->
+### Highlights
+
+- New components: `KitPager`, `KitLevelMeter`, `KitLevelWaveform`, `KitWaveformSeek`, `KitKeycap` and `KitOverline`. `slint-kit-build` gains `write_generated`.
+- Focus rings follow the web `:focus-visible` rule through the new `KitInputModality` global: a pointer press no longer leaves a ring.
+- New opt-in appearances and options on fields, selects, steppers, sliders, badges, alerts, avatars, cards, chat bubbles, empty states and text flows; shipped themes keep their rendering.
+- **Breaking for complete literals:** `KitTheme`, `KitShape`, `KitTypography`, `KitGeometry` and `KitControlDensity` gain fields, so complete theme literals must set them; Rust `TextFragment` literals must set `muted` or use `..Default::default()`; exhaustive matches on `ButtonIntent` must handle `destructive-soft`. Applications that copy and mutate a shipped theme are unaffected. Read the full changelog before upgrading a custom theme.
+
+### Points forts
+
+- Nouveaux composants : `KitPager`, `KitLevelMeter`, `KitLevelWaveform`, `KitWaveformSeek`, `KitKeycap` et `KitOverline`. `slint-kit-build` gagne `write_generated`.
+- Les anneaux de focus suivent la règle web `:focus-visible` grâce au nouveau global `KitInputModality` : un appui au pointeur ne laisse plus d'anneau.
+- Nouvelles apparences et options facultatives sur les champs, sélecteurs, compteurs, curseurs, badges, alertes, avatars, cartes, bulles de discussion, états vides et flux de texte ; les thèmes fournis gardent leur rendu.
+- **Rupture pour les littéraux complets :** `KitTheme`, `KitShape`, `KitTypography`, `KitGeometry` et `KitControlDensity` gagnent des champs, que les littéraux de thème complets doivent définir ; les littéraux Rust de `TextFragment` doivent définir `muted` ou utiliser `..Default::default()` ; un `match` exhaustif sur `ButtonIntent` doit traiter `destructive-soft`. Les applications qui copient et modifient un thème fourni ne sont pas concernées. Lisez le changelog complet avant de mettre à jour un thème personnalisé.
+<!-- release-summary:end -->
+
+### Changes / Changements
+
+- Added `KitPager` (page dots, optionally interactive), `KitLevelMeter` (live input-level bars with a lit share), `KitLevelWaveform` (an animated level strip that owns its tick and honours `reduced-motion`) and `KitWaveformSeek` (a seekable waveform overview that seeks by click, drag and keyboard and stays inert under another modal layer). `slint-kit-build` gains `write_generated`, which writes a Slint file generated into `OUT_DIR` dated like a stable input so Cargo does not rebuild the package on the next command.
+- Ajout de `KitPager` (points de page, éventuellement interactifs), `KitLevelMeter` (barres de niveau d'entrée en direct avec une part allumée), `KitLevelWaveform` (une bande de niveau animée qui possède son tick et respecte `reduced-motion`) et `KitWaveformSeek` (un aperçu en forme d'onde que l'on parcourt au clic, au glissement et au clavier, inerte sous une autre couche modale). `slint-kit-build` gagne `write_generated`, qui écrit un fichier Slint généré dans `OUT_DIR` daté comme une entrée stable, pour que Cargo ne reconstruise pas le paquet à la commande suivante.
+
+- Fixed focus rings appearing after pointer input: a clicked tab or slider no longer keeps a ring, and focus moved from code after a click (for example back to the button that closed a panel) stays quiet. The ring now follows the web `:focus-visible` rule through the new `KitInputModality` global, and `focus-indicated` paints only under keyboard input. A `KitTooltip` bound to `focus-visible` no longer appears for focus moved from code after a click. Tab and arrow navigation, and focus moved from code after keyboard input, still show it. A host that handles input itself reports it with `note-pointer()` and `note-key(event)`.
+- Correction d'anneaux de focus apparaissant après une saisie au pointeur : un onglet ou un curseur cliqué ne garde plus d'anneau, et un focus déplacé par le code après un clic (par exemple rendu au bouton qui a fermé un panneau) reste discret. L'anneau suit désormais la règle web `:focus-visible` grâce au nouveau global `KitInputModality`, et `focus-indicated` n'est dessiné que sous saisie clavier. Un `KitTooltip` lié à `focus-visible` n'apparaît plus pour un focus déplacé par le code après un clic. La navigation par Tab et par les flèches, ainsi qu'un focus déplacé par le code après une saisie clavier, l'affichent toujours. Une application qui traite elle-même la saisie la signale avec `note-pointer()` et `note-key(event)`.
+
+- Added `padding-block-start` to `KitTextField` (and so `KitTextArea`) and `KitInputGroup`, `value-button-gap` (compact appearance) and `affix-in-value-ink` to `KitNumberStepper`, `affix-ink` to `KitTextField`, `track-thickness` (line presentation) to `KitSlider`, `row-alignment` (`FieldRowAlignment.center`, `top`) and `label-opacity` to `KitFieldRow`, `trigger-elevation` to `KitSelect` and `KitSelectTrigger`, `locked-chrome` to `KitSelectTrigger`, and `keep-disabled-shadow` to `KitPressable`. `full-ink-when-disabled` on `KitSelect` now also keeps the enabled fill, edge and elevation. Other defaults keep the previous rendering.
+- Ajout de `padding-block-start` à `KitTextField` (donc `KitTextArea`) et `KitInputGroup`, de `value-button-gap` (apparence compacte) et `affix-in-value-ink` à `KitNumberStepper`, de `affix-ink` à `KitTextField`, de `track-thickness` (présentation en ligne) à `KitSlider`, de `row-alignment` (`FieldRowAlignment.center`, `top`) et `label-opacity` à `KitFieldRow`, de `trigger-elevation` à `KitSelect` et `KitSelectTrigger`, de `locked-chrome` à `KitSelectTrigger`, et de `keep-disabled-shadow` à `KitPressable`. `full-ink-when-disabled` sur `KitSelect` garde désormais aussi le fond, le bord et l'élévation actifs. Les autres valeurs par défaut conservent le rendu précédent.
+
+- Added `bar-fill` to `KitProgress` (a brush, so a gradient can replace the intent ink), `full-ink-when-disabled` to `KitSelect` (a disabled trigger keeps the enabled value and chevron inks and stays unfocusable), `suffix-gap` (compact appearance) and `value-font` to `KitNumberStepper`, and `affix-gap` to `KitTextField`. Defaults keep the previous rendering.
+- Ajout de `bar-fill` à `KitProgress` (un pinceau, pour qu'un dégradé puisse remplacer l'encre de l'intention), de `full-ink-when-disabled` à `KitSelect` (un déclencheur désactivé garde les encres actives de la valeur et du chevron et reste non focalisable), de `suffix-gap` (apparence compacte) et `value-font` à `KitNumberStepper`, et de `affix-gap` à `KitTextField`. Les valeurs par défaut conservent le rendu précédent.
+
+- Fixed the caption of a horizontal `KitFieldRow` staying at the top of a taller control. It is now centred on it, and a label without help text no longer counts its trailing gap.
+- Correction de la légende d'une `KitFieldRow` horizontale qui restait en haut d'un contrôle plus grand. Elle est désormais centrée sur lui, et un libellé sans texte d'aide ne compte plus son espacement final.
+
+- Fixed hidden text measures widening a narrow text field's editor, which pushed the suffix of a compact `KitNumberStepper` over its step buttons. Added `KitCard.border-style` (`CardBorderStyle.solid`, `dashed`), `leading-icon-size` on text fields, `KitAlert.message-size` and `AlertActions.inline` (actions right after the copy). With `disabled-style: faded`, a disabled select trigger keeps its select fill. Documented how to measure the natural width of a wrapping flow inside a hugging `KitChatBubble`.
+- Correction de mesures de texte masquées qui élargissaient l'éditeur d'un champ étroit et poussaient le suffixe d'un `KitNumberStepper` compact sur ses boutons. Ajout de `KitCard.border-style` (`CardBorderStyle.solid`, `dashed`), de `leading-icon-size` sur les champs de texte, de `KitAlert.message-size` et de `AlertActions.inline` (actions juste après le texte). Avec `disabled-style: faded`, le déclencheur d'un select désactivé garde son fond de select. Documentation de la mesure de la largeur naturelle d'un flux à retour à la ligne dans une `KitChatBubble` ajustée.
+
+- Added opt-in appearances and theme tokens. **Breaking for complete theme literals:** `KitTheme` gains `accent-ink`, `field-border`, `select-fill`, `select-border`, `switch-thumb-on`, `progress-track`, `keycap-fill`, `keycap-border`, `keycap-ink`, `disabled-style` and `button-content`; `KitShape` gains `radius-badge` and `radius-keycap`; `KitTypography` gains `weight-select` and `weight-keycap`; `KitGeometry` gains `progress-thickness` and `badge-padding-inline`. New options: `KitFieldSet.appearance`, `KitFieldRow.appearance`, `FieldDecoration.bare`, `field-fill`, `field-border` and `leading-icon-ink` on text fields, `KitTabs.appearance`, `KitSegmentedControl.appearance` and `control-width`, `KitChipButton.appearance`, `KitAlert.actions-placement` and `message-ink`, `KitBadge.outline`, `fill` and `label-ink`, `KitKeycap.size`, `KitAvatar.glyph-size`, layout metrics on `KitEmptyState`, `KitChatBubble.hug` and the `muted` tone, `KitNumberStepper.appearance` with step glyphs, header, width and focus options on `KitDialog`, `KitPressable.take-focus-quietly()` and `KitNavigationAction.label-ink`. `button-content: grouped` centres a button's icons and label as one group; `disabled-style: faded` keeps a disabled filled button's hue and leaves disabled quiet buttons flat. Behaviour changes: a subtle neutral badge uses the inset surface; an alert message without a title uses the primary ink and the dismiss target no longer raises a one-line alert; an empty chat author draws nothing; a multiline placeholder sits at the top.
+- Ajout d'apparences facultatives et de jetons de thème. **Rupture pour les littéraux de thème complets :** `KitTheme` gagne `accent-ink`, `field-border`, `select-fill`, `select-border`, `switch-thumb-on`, `progress-track`, `keycap-fill`, `keycap-border`, `keycap-ink`, `disabled-style` et `button-content` ; `KitShape` gagne `radius-badge` et `radius-keycap` ; `KitTypography` gagne `weight-select` et `weight-keycap` ; `KitGeometry` gagne `progress-thickness` et `badge-padding-inline`. Nouvelles options : `KitFieldSet.appearance`, `KitFieldRow.appearance`, `FieldDecoration.bare`, `field-fill`, `field-border` et `leading-icon-ink` sur les champs de texte, `KitTabs.appearance`, `KitSegmentedControl.appearance` et `control-width`, `KitChipButton.appearance`, `KitAlert.actions-placement` et `message-ink`, `KitBadge.outline`, `fill` et `label-ink`, `KitKeycap.size`, `KitAvatar.glyph-size`, des métriques de mise en page sur `KitEmptyState`, `KitChatBubble.hug` et le ton `muted`, `KitNumberStepper.appearance` avec ses glyphes, des options d'en-tête, de largeur et de focus sur `KitDialog`, `KitPressable.take-focus-quietly()` et `KitNavigationAction.label-ink`. `button-content: grouped` centre les icônes et le libellé d'un bouton en un seul groupe ; `disabled-style: faded` garde la teinte d'un bouton plein désactivé et laisse les boutons discrets désactivés à plat. Changements de comportement : un badge neutre subtil prend la surface en retrait ; le message d'une alerte sans titre prend l'encre principale et la cible de fermeture n'agrandit plus une alerte d'une ligne ; un auteur de bulle vide n'est pas dessiné ; un texte indicatif multiligne se place en haut.
+
+- Added theme-driven control metrics. **Breaking for complete theme literals:** `KitTheme` gains `choice-thumb` (the off switch thumb) and `field-background` (the fill of editable fields); `KitControlDensity` gains `field-padding-inline` (field text inset, separate from the button `padding-inline`); `KitGeometry` gains `switch-width`, `switch-height`, `switch-thumb` and `switch-inset` (medium switch, other sizes scale with their choice box). Shipped themes keep their previous rendering. Segmented groups now use the control radius and a `segment-gap` of half a spacing unit between options. `KitAlert` gains `bordered` (default true; false draws a borderless tinted banner), and a subtle `KitBadge` inks success, warning and information in their own tone.
+- Ajout de métriques de contrôle pilotées par le thème. **Rupture pour les littéraux de thème complets :** `KitTheme` gagne `choice-thumb` (la pastille d'un interrupteur éteint) et `field-background` (le fond des champs éditables) ; `KitControlDensity` gagne `field-padding-inline` (marge du texte des champs, distincte du `padding-inline` des boutons) ; `KitGeometry` gagne `switch-width`, `switch-height`, `switch-thumb` et `switch-inset` (interrupteur moyen, les autres tailles suivent leur case). Les thèmes fournis gardent leur rendu. Les groupes segmentés utilisent désormais le rayon de contrôle et un `segment-gap` d'une demi-unité d'espacement entre options. `KitAlert` gagne `bordered` (vrai par défaut ; faux dessine une bannière teintée sans bord), et un `KitBadge` subtil encre succès, avertissement et information dans leur propre ton.
+
+- Added `KitOverline`, a small uppercase section label in the caption size, semibold and letter-spaced. `label` keeps its source case for assistive technology. `KitTypography` gains `tracking-overline` (a fraction of the font size, 0.08 in both shipped themes), so complete `KitTypography` literals must now set it.
+- Ajout de `KitOverline`, un petit libellé de section en capitales, à la taille de légende, semi-gras et espacé. `label` garde sa casse d'origine pour les technologies d'assistance. `KitTypography` gagne `tracking-overline` (une fraction de la taille de police, 0,08 dans les deux thèmes fournis) : les littéraux complets de `KitTypography` doivent désormais le définir.
+
+- Added `fill` to `KitSurface` and `KitCard`: the surface takes the height its parent allocates and stretches its children, so a `KitScrollArea` inside it fills the surface instead of collapsing to its preferred height.
+- Ajout de `fill` à `KitSurface` et `KitCard` : la surface prend la hauteur allouée par son parent et y étire ses enfants, de sorte qu'un `KitScrollArea` qu'elle contient la remplit au lieu de se réduire à sa hauteur préférée.
+
+- Added a content slot, `tone: ChatBubbleTone` (`automatic`, `accent`, `accent-subtle`, `surface`) and `content-share` to `KitChatBubble`. Children are laid out below `text` inside the bubble, so rich or interactive content can be hosted; `text` is no longer drawn when empty.
+- Ajout d'un emplacement de contenu, de `tone: ChatBubbleTone` (`automatic`, `accent`, `accent-subtle`, `surface`) et de `content-share` à `KitChatBubble`. Les enfants sont disposés sous `text` dans la bulle, ce qui permet d'accueillir un contenu riche ou interactif ; `text` n'est plus dessiné lorsqu'il est vide.
+
+- Added `clicked()` to `KitScrollArea`, emitted for a press and release on the empty background that no child handled and that did not scroll, with the `native` and `children-first` pan policies.
+- Ajout de `clicked()` à `KitScrollArea`, émis pour un appui suivi d'un relâchement sur le fond vide qu'aucun enfant n'a traité et qui n'a pas fait défiler, avec les politiques de panoramique `native` et `children-first`.
+
+- Added `appearance: TextFlowAppearance` (`link`, `plain`) and `role` to `KitTextFlow`, and `muted` to `TextFragment`. **Breaking for Rust:** `TextFragment` gains a field, so struct literals must set `muted` or use `..Default::default()`; Slint literals are unaffected.
+- Ajout de `appearance: TextFlowAppearance` (`link`, `plain`) et de `role` à `KitTextFlow`, et de `muted` à `TextFragment`. **Rupture pour Rust :** `TextFragment` gagne un champ, les littéraux de structure doivent donc renseigner `muted` ou utiliser `..Default::default()` ; les littéraux Slint ne changent pas.
+
+- Documented equal-width columns in `KitInline`: `alignment: stretch` on the row and `horizontal-stretch: 1`, `preferred-width: 0px`, `min-width: 0px` on each column.
+- Documentation des colonnes de largeur égale dans `KitInline` : `alignment: stretch` sur la ligne et `horizontal-stretch: 1`, `preferred-width: 0px`, `min-width: 0px` sur chaque colonne.
+
+- Added `fill` and `ink` to `KitAvatar` for an explicit tile tint the tones do not name, and `AvatarSize.small` (`geometry.avatar-small`, 32px) between `compact` and `medium`. Complete `KitGeometry` literals must now set `avatar-small`.
+- Ajout de `fill` et `ink` à `KitAvatar` pour une teinte de pastille explicite que les tons ne nomment pas, et de `AvatarSize.small` (`geometry.avatar-small`, 32 px) entre `compact` et `medium`. Les littéraux complets de `KitGeometry` doivent désormais définir `avatar-small`.
+
+- Added `KitKeycap`, a non-interactive monospace key cap with a thicker bottom rim for showing a shortcut.
+- Ajout de `KitKeycap`, une touche de clavier non interactive à chasse fixe, au liseré inférieur plus épais, pour afficher un raccourci.
+
+- Added `icon`, `icon-tone` and `centered` to `KitEmptyState`: a decorative 64px tile above the title, and centred title and description.
+- Ajout de `icon`, `icon-tone` et `centered` à `KitEmptyState` : une pastille décorative de 64 px au-dessus du titre, et un titre et une description centrés.
+
+- Added `tone` to `KitCard` and `KitSurface`, which draws the border in the theme color of the tone. `Tone` now lives in the theme module and is still exported from `@kit`.
+- Ajout de `tone` à `KitCard` et `KitSurface`, qui dessine la bordure dans la couleur du ton du thème. `Tone` vit désormais dans le module du thème et reste exporté par `@kit`.
+
+- Added `ButtonIntent.destructive-soft`: a flat danger-subtle button with danger ink. Code that matches `ButtonIntent` exhaustively must handle the new variant.
+- Ajout de `ButtonIntent.destructive-soft` : un bouton à plat danger-subtle avec encre danger. Le code qui énumère `ButtonIntent` de façon exhaustive doit traiter la nouvelle variante.
+
+- Added `subtle` and `dot` to `KitBadge`: a tinted borderless badge for every tone (`Tone.accent` included) and a filled status dot in the tone's color. A badge wider than its parent now shrinks and elides its text instead of overflowing.
+- Ajout de `subtle` et `dot` à `KitBadge` : un badge teinté sans bordure pour chaque ton (`Tone.accent` compris) et un point d'état plein de la couleur du ton. Un badge plus large que son parent se réduit et tronque son texte au lieu de déborder.
+
+- Added `bordered`, `muted` and `decorative` to `KitAvatar` for a flat, quiet icon tile that can stay out of the accessibility tree.
+- Ajout de `bordered`, `muted` et `decorative` à `KitAvatar` pour une pastille d'icône à plat et discrète, absente de l'arbre d'accessibilité.
+
+- Added `caption` to `KitProgress`, a secondary line under the bar.
+- Ajout de `caption` à `KitProgress`, une ligne secondaire sous la barre.
+
+- Added `text-alignment` to `KitButton`. A link button with `text-alignment: left`, no inline padding and a filling width lines up with surrounding text.
+- Ajout de `text-alignment` à `KitButton`. Un bouton lien avec `text-alignment: left`, sans marge intérieure et à largeur remplie s'aligne sur le texte voisin.
+
+- Fixed #445. `KitSlider` exposes `has-focus` and `focus-observed(bool)` for its keyboard focus. `chosen` is documented as reported for every committed gesture and step, including one that leaves the value unchanged.
+- Correction de #445. `KitSlider` expose `has-focus` et `focus-observed(bool)` pour son focus clavier. `chosen` est documenté comme émis pour chaque geste validé et chaque pas, y compris lorsque la valeur reste inchangée.
+
+- Fixed #444. An intrinsic `KitSwitch` or `KitCheckbox` is as wide as its indicator and label on one line, so a label no longer breaks inside a word at large text sizes, and a switch without a caption reserves only its track. A control that fills keeps its width.
+- Correction de #444. Un `KitSwitch` ou `KitCheckbox` de largeur intrinsèque est aussi large que son indicateur et son libellé sur une ligne : un libellé ne se coupe plus au milieu d’un mot à grande taille de texte, et un interrupteur sans légende ne réserve que sa piste. Un contrôle qui remplit garde sa largeur.
+
+- Fixed #443. Added `tab-stop` to `KitTextField` and its variants. A field with `tab-stop: false`, such as one read-only `KitTextArea` per log line, leaves the Tab order in both directions while keeping pointer focus, selection, copy and `take-focus()`.
+- Correction de #443. Ajout de `tab-stop` à `KitTextField` et à ses variantes. Un champ avec `tab-stop: false`, par exemple un `KitTextArea` en lecture seule par ligne de journal, quitte l’ordre de tabulation dans les deux sens et garde le focus au pointeur, la sélection, la copie et `take-focus()`.
+
+- Fixed #442. A `KitFieldRow` whose `orientation` depends on its own width compiles in a `KitDialog` body, as it does in a scrolled page, and follows the dialog body width.
+- Correction de #442. Une `KitFieldRow` dont l’`orientation` dépend de sa propre largeur se compile dans le corps d’un `KitDialog`, comme dans une page défilante, et suit la largeur du corps de la boîte de dialogue.
+
+- Documented long virtualized lists and read-only selectable logs as public composition: a direct `ListView` repeater of `KitStack` rows, host-owned drafts, identity-based seeking and one read-only `KitTextArea` per log line. No API change.
+- Documentation des longues listes virtualisées et des journaux sélectionnables en lecture seule par composition publique : répéteur direct dans `ListView` de rangées `KitStack`, brouillons gérés par l'hôte, positionnement par identité et un `KitTextArea` en lecture seule par ligne de journal. Aucun changement d'API.
+
+- Fixed #441. An intrinsic switch or checkbox and a horizontal radio group can render directly in `KitWrap`. Wrapped labels and descriptions determine the row height, including in virtualized lists.
+- Correction de #441. Un interrupteur ou une case à cocher de largeur intrinsèque et un groupe radio horizontal peuvent être placés directement dans `KitWrap`. Les libellés et descriptions sur plusieurs lignes déterminent la hauteur de la rangée, y compris dans une liste virtualisée.
+
+- Fixed #440. A topmost modal receives its first click when it interrupts an open KitPopover, KitDropdownMenu or KitContextMenu.
+- Correction de #440. Une modale au premier plan reçoit son premier clic lorsqu’elle interrompt un KitPopover, KitDropdownMenu ou KitContextMenu ouvert.
+- Added external window-local anchors and one-shot edit tickets to `KitPopover`. Added `KitTextFlow` for wrapping keyed fragments with attached suffixes, directional navigation and one Tab stop per paragraph.
+- Ajout des ancres externes en coordonnées fenêtre et des tickets de validation à usage unique à `KitPopover`. Ajout de `KitTextFlow` pour les fragments identifiés avec suffixes solidaires, navigation directionnelle et un arrêt Tab par paragraphe.
+
+- Fixed #439. An overflowing tab strip reveals the controlled selection when mounted or recreated, while preserving focus and manual scrolling.
+- Correction de #439. Une barre d’onglets en débordement révèle la sélection contrôlée à sa création et à son remontage, en préservant le focus et le défilement manuel.
+
+- Fixed #438. An open Select, MultiSelect or Combobox releases its popup and keyboard focus when another modal layer takes over. Its first action receives the first click.
+- Correction de #438. Select, MultiSelect et Combobox ferment leur liste et cèdent le focus clavier quand une autre couche modale devient active. Son action reçoit le premier clic.
+
+- Added `KitShortcutField` for controlled logical keyboard capture, with optional lone modifiers, explicit clearing, ticketed retry and `hide_window` for retained windows.
+- Ajout de `KitShortcutField` pour la saisie contrôlée de touches logiques, avec modificateurs seuls facultatifs, effacement explicite, reprise par ticket et `hide_window` pour les fenêtres conservées.
+
+- Added `KitFieldRow` for horizontal and stacked form composition, `KitText` for scaled presentation text, `KitImage` for uncropped artwork and `KitFocusBackground` for layered content with click-to-blur behavior. `KitDivider.orientation` adds a vertical rule.
+- Ajout de `KitFieldRow` pour les formulaires en ligne et empilés, de `KitText` pour le texte thémé, de `KitImage` pour les images non rognées et de `KitFocusBackground` pour la superposition avec défocalisation au clic. `KitDivider.orientation` permet un trait vertical.
+
 ## 0.9.0
 
 <!-- release-summary:start -->

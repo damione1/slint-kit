@@ -1,0 +1,42 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import { KitTheme, KitThemes, KitPager, KitLevelMeter, Tone } from "@kit";
+
+export component PagerFixture inherits Window {
+    preferred-width: 480px; preferred-height: 120px;
+    in property <KitTheme> theme: KitThemes.light;
+    in property <int> count: 4;
+    in property <int> index: 1;
+    in property <bool> interactive;
+    out property <length> pager-width: pager.width;
+    out property <length> pager-height: pager.height;
+    callback activated(int);
+    VerticalLayout {
+        padding: 16px;
+        pager := KitPager {
+            theme: root.theme;
+            count: root.count; index: root.index; interactive: root.interactive;
+            accessible-name: "Setup progress";
+            activated(page) => { root.activated(page); }
+        }
+    }
+}
+
+export component LevelMeterFixture inherits Window {
+    preferred-width: 480px; preferred-height: 120px;
+    in property <KitTheme> theme: KitThemes.light;
+    in property <float> level: 0.63;
+    in property <[float]> levels: [0, 0.5, 1, 2, -1];
+    in property <int> bar-count: 27;
+    in property <Tone> tone: Tone.accent;
+    out property <int> lit-count: meter.lit-count;
+    out property <length> meter-width: meter.width;
+    out property <length> meter-height: meter.height;
+    VerticalLayout {
+        padding: 16px; alignment: start;
+        meter := KitLevelMeter {
+            theme: root.theme;
+            level: root.level; levels: root.levels; bar-count: root.bar-count; tone: root.tone;
+            accessible-name: "Input level";
+        }
+    }
+}

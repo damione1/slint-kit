@@ -386,7 +386,7 @@ Controlled selection keeps the host’s selected binding attached during reconci
 
 ## Tab strips and stable panels
 
-KitTabs uses horizontal Left/Right navigation (mirrored by flow), Home/End and Enter/Space. Set orientation: Orientation.vertical for a column of tabs: Up/Down then navigate, the list reports a vertical orientation, tabs fill the column and the strip scrolls vertically on overflow, while Left/Right reach the enclosing scope and flow no longer reverses the order. Without it Up/Down, page keys, Escape and Control/Alt/Meta chords remain available to the enclosing scope. Printable keys also reach the application unless typeahead-enabled is explicitly true. Space always accepts the active tab. tab-width: ControlWidth.fill gives every tab an equal share of the strip (labels elide instead of scrolling); the default intrinsic sizes tabs to their labels and scrolls. Manual activation changes focus first; automatic activation proposes a selection on arrows or optional prefix navigation. Controlled ownership still waits for the owner to acknowledge the chosen domain key.
+KitTabs uses horizontal Left/Right navigation (mirrored by flow), Home/End and Enter/Space. Set orientation: Orientation.vertical for a column of tabs: Up/Down then navigate, the list reports a vertical orientation, tabs fill the column and the strip scrolls vertically on overflow, while Left/Right reach the enclosing scope and flow no longer reverses the order. Without it Up/Down, page keys, Escape and Control/Alt/Meta chords remain available to the enclosing scope. Printable keys also reach the application unless typeahead-enabled is explicitly true. Space always accepts the active tab. tab-width: ControlWidth.fill gives every tab an equal share of the strip (labels elide instead of scrolling); the default intrinsic sizes tabs to their labels and scrolls. Manual activation changes focus first; automatic activation proposes a selection on arrows or optional prefix navigation. Controlled ownership still waits for the owner to acknowledge the chosen domain key. You can set a controlled selection before creating or recreating the strip. Once laid out, the strip reveals that tab and its indicator without moving focus or emitting `chosen`.
 
 Bind each KitTabPanel.state to the strip state and its tab to a SelectionRef from the same Choices source. Resolve references with Choices::selection(&DomainKey), not a visible row index. Accepted selection chooses the panel; a merely focused tab does not. Reordering keeps the association. An unavailable/absent selection hides and collapses the panel according to the strip's existing selection-retention policy. Local bound-to-options selection may clear on removal; controlled values stay owned by the host.
 
@@ -410,3 +410,48 @@ Collection `set-scroll(x, y)` accepts saved signed offsets before the first layo
 `KitScrollArea` keyboard steps are direct, so repeated arrows/pages retain their full distance and Home/End can cancel an older animated reveal. Its explicit start/end/reveal helpers and collection/tab/menu reveals remain smooth unless motion is reduced. Rapid navigation reversals keep the latest active item visible.
 
 The separate `ScrollFrame` primitive keeps `content-translation-y` bound to `content-y`; its `ListView` specialization uses zero because native virtual rows have viewport coordinates. Leave these defaults in place. Coordinate reveal helpers then preserve their nearest-edge behavior from nonzero offsets too.
+
+### Edit an externally anchored fragment
+
+Use one `KitTextFlow` per materialized paragraph. Each `TextFragment` carries an `OptionRow` and its literal suffix. Set `item.disabled` for plain text. Supply the fragments in logical reading order. Tab enters the current action, Left/Right follow the theme’s direction, Home/End move to the boundaries and the next Tab leaves the paragraph. A long document can virtualize its paragraphs. Host code owns segmentation, document identity and submission.
+
+Mount one `KitPopover` outside the paragraph repeater. Use `trigger-kind: external`, bind `viewport` to the logical window width and height, and pass the `PopoverAnchor` from `activated` to `show-at`. Its bounds come from the action’s window-local position and size in logical pixels. The popup freezes this rectangle until dismissal. A reflow, scroll or reorder leaves its two native fields mounted. A viewport size change dismisses it. In `restore-focus`, call the originating paragraph’s `focus-fragment(token, generation)`. If it returns false, focus an eligible document-level control.
+
+Implement `anchor-available(token, generation)` against the originating document. Tokens must be unique across all documents sharing the editor, or their generations must distinguish replacements. A stale form keeps its drafts until dismissed. Enable Save only while the original target remains eligible. Snapshot the ticket and both values, call `finish(ticket)`, and publish once on success. In a Rust handler, resolve the same token and generation through `KeyedModel::accept` before writing. Opening a different session, including from a dismissal callback, retires the old ticket.
+
+Bind `disabled` to route inactivity on retained popovers and `enabled` to route activity on their text flows. When leaving and returning inside one event, set the inactive state and call `dismiss(CloseReason.programmatic)` on departure. Use `slint_kit::hide_window` to synchronously retire tickets before hiding a retained window. In a custom accepted window-close path, invalidate both sessions through `KitFieldService.invalidate-popover-session()` and `invalidate-shortcut-session()` before returning `HideWindow`. Raw window hiding has no kit-boundary notification. Give all controls the layer of their enclosing modal. A new topmost modal receives the first click when it interrupts a background popover. [Composed example](/components/popover/)
+
+## Long lists and read-only logs
+
+Compose a long list from public parts; there is no separate list component. Put the `for` loop directly under `ListView` (not under a layout), give the `ListView` a bounded height, and bind each row's width to `list.visible-width`. A row is any `KitStack` of `KitText`, `KitInline` buttons and fields; its height follows its content at that width, so long help text and larger text scales need no row-height constant.
+
+```slint
+import { KitStack, KitInline, KitText, KitButton, KitTextField, ListView, ContentItem } from "@kit";
+export component Rows inherits Window {
+    in property <[ContentItem]> rows;
+    callback note-edited(int, string);
+    list := ListView {
+        height: 360px;
+        for row in root.rows: KitStack {
+            width: list.visible-width;
+            gap: compact; inset: regular;
+            KitText { role: subtitle; text: row.title; }
+            KitText { role: caption; text: row.excerpt; }
+            KitInline { KitButton { text: "Open"; } }
+            note := KitTextField {
+                label: "Note for " + row.title;
+                edited(text) => { root.note-edited(row.token, text); }
+                init => { self.text = row.metadata; }
+            }
+        }
+    }
+}
+```
+
+Only the rows near the viewport are instantiated, whatever the model size. Keep three rules:
+
+- A row that leaves the viewport is destroyed, with its native editor, selection, undo history and focus. Store drafts in the host under the row's key, as `note-edited` does above, and restore them when the delegate is created. Removing a key discards its draft; a new lifecycle of the same key starts empty, because `KeyedModel` never reuses a token.
+- With rows of different heights the content height is an estimate that changes while you scroll. Seek with `list.ensure-row-visible(index, behavior)`, resolving the index from the key at that moment; a content-y computed from an earlier content height can land on another row.
+- A `ListView` consumes the wheel until its own edge and does not hand the remainder to a scroller around it, as Slint's `Flickable` does not. Avoid nesting vertical scrollers, or leave room outside the child where the wheel reaches the parent.
+
+For a log, use one read-only `KitTextArea` per line in the same `ListView`: set `access: FieldAccess.read-only`, `min-lines: 1` and a `max-lines` large enough never to cap the line. Set `tab-stop: false` on each line so Tab crosses the log in one step instead of stopping at every mounted line; pointer focus, selection, copy and `take-focus()` still work. The line wraps to its real height, the native editor selects and copies any substring (Ctrl+C), including across a visual wrap, and `text-font-family` selects the monospace face. The copy of the whole log stays a host command over the host's own text, independent of the mounted lines. On refresh, keep the reader's place by identity: append without moving, and call `ensure-row-visible` for the anchored line after lines are removed above it. Follow the tail only when the reader was already at the end. A selection lives in its line's editor, so it persists across appends but not after that line leaves the viewport. Headless tests exercise Ctrl+C; qualify Cmd+C, VoiceOver and IME on the target platform.

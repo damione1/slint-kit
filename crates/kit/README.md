@@ -18,15 +18,15 @@ Build **desktop Rust applications** for macOS, Windows and Linux. Android and iO
 
 ## Install
 
-Use Slint Kit 0.9.0 with Rust 1.95 and Slint 1.19. Keep runtime and build packages aligned; see the [migration notes](https://slint-kit.dev/changelog/) for changed imports and behavior.
+Use Slint Kit 0.9.1 with Rust 1.95 and Slint 1.19. Keep runtime and build packages aligned; see the [migration notes](https://slint-kit.dev/changelog/) for changed imports and behavior.
 
 ```toml
 [dependencies]
-slint-kit = { version = "=0.9.0" }
+slint-kit = { version = "=0.9.1" }
 slint = { version = "~1.19.0", default-features = false, features = ["std", "compat-1-18", "backend-winit", "renderer-skia", "accessibility"] }
 
 [build-dependencies]
-slint-kit-build = { version = "=0.9.0" }
+slint-kit-build = { version = "=0.9.1" }
 ```
 
 Compile your UI in `build.rs`:

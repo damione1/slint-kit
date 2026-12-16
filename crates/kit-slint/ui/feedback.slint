@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
+import { KitInputModality } from "focus.slint";
 import { KitKeyResult } from "keyboard.slint";
 import { KitStrings } from "strings.slint";
 import { KitTheme, KitThemes, ControlSize, KitThemeContext, KitMetrics, TypographyRole, SurfaceLevel, SurfaceRecipe, AlertSeverity, AlertRecipe, TooltipRecipe } from "theme.slint";
@@ -17,6 +18,9 @@ export global KitAlertMarks {
     }
 }
 export enum ToastInteraction { pointer, focus }
+// Where an alert places its actions. `trailing` sits them at the end of the
+// copy's row and falls back to `below` when the copy would get too narrow.
+export enum AlertActions { below, trailing, inline }
 // Where the keyboard tip sits against its target. `auto` is below the target and
 // flips above it near the bottom edge; `left` and `right` are physical window
 // sides and center the tip on the target's height.
@@ -49,6 +53,12 @@ export component KitAlert inherits Rectangle {
     // Replaces the mark of the severity; the recipe still tints it.
     in property <IconGlyph> glyph: root.severity == AlertSeverity.success ? root.theme.icons.check : root.severity == AlertSeverity.warning || root.severity == AlertSeverity.error ? root.theme.icons.warning : root.theme.icons.information;
     in property <bool> dismissible;
+    // false draws a tinted banner without an edge.
+    in property <bool> bordered: true;
+    in property <AlertActions> actions-placement: AlertActions.below;
+    // A message without a title is the alert's primary copy.
+    in property <color> message-ink: root.title == "" ? root.theme.text-primary : root.theme.text-secondary;
+    in property <length> message-size: KitMetrics.font-size(root.theme, TypographyRole.control);
     in property <string> dismiss-label: KitStrings.dismiss-label-template.replace-all("{title}", root.title);
     callback dismissed();
     // Measure wrapped copy at the allocated width, including when this component
@@ -59,42 +69,58 @@ export component KitAlert inherits Rectangle {
     in property <length> corner-radius: root.recipe.radius;
     private property <length> gap: root.recipe.gap;
     private property <length> trailing-space: root.dismissible ? dismiss.width + root.gap : 0px;
-    preferred-height: 2 * root.inset + max(copy.preferred-height, icon.height, root.dismissible ? dismiss.height : 0px);
+    private property <bool> inline-actions: root.actions-placement != AlertActions.below && actions.preferred-width > 0px
+        && root.width - 2 * root.inset - icon.width - 2 * root.gap - root.trailing-space - actions.preferred-width >= root.theme.spacing.unit * 50 * root.theme.text-scale;
+    private property <length> action-gap: root.theme.spacing.unit * 2;
+    private property <length> row-height: max(copy.preferred-height, icon.height, root.inline-actions ? actions.preferred-height : 0px);
+    // Centres the copy and its mark against taller inline actions.
+    private property <length> copy-offset: root.inline-actions ? (root.row-height - max(copy.preferred-height, icon.height)) / 2 : 0px;
+    preferred-height: max(2 * root.inset + root.row-height, root.dismissible ? dismiss.height : 0px);
     min-height: self.preferred-height;
     min-width: 2 * root.inset + icon.width + root.gap + root.trailing-space;
     background: root.recipe.fill;
-    border-width: root.recipe.border-width; border-color: root.recipe.border;
+    border-width: root.bordered ? root.recipe.border-width : 0px; border-color: root.recipe.border;
     border-radius: root.corner-radius; vertical-stretch: 0;
     accessible-role: groupbox; accessible-label: root.title != "" ? root.title : root.message; accessible-live-region: root.severity == AlertSeverity.error ? assertive : polite;
     icon := KitIcon {
         theme: root.theme;
-        x: root.inset; y: root.inset;
+        x: root.inset; y: root.inset + root.copy-offset;
         glyph: root.glyph;
         ink: root.recipe.mark;
     }
     copy := VerticalLayout {
-        x: icon.x + icon.width + root.gap; y: root.inset;
-        width: max(0px, root.width - self.x - root.inset - root.trailing-space);
+        x: icon.x + icon.width + root.gap; y: root.inset + root.copy-offset;
+        private property <length> room: max(0px, root.width - self.x - root.inset - root.trailing-space - (root.inline-actions ? actions.preferred-width + root.gap : 0px));
+        width: root.inline-actions && root.actions-placement == AlertActions.inline
+            ? min(self.room, max(title-measure.preferred-width, message-measure.preferred-width)) : self.room;
         height: self.preferred-height;
         spacing: 0px; alignment: start;
-        VerticalLayout {
+        words := VerticalLayout {
             spacing: root.theme.spacing.unit; alignment: start;
             if root.title != "": Text { width: parent.width; height: self.preferred-height; text: root.title; color: root.theme.text-primary; font-family: root.theme.typography.family; font-size: KitMetrics.font-size(root.theme, TypographyRole.control); font-weight: root.theme.typography.weight-semibold; wrap: word-wrap; }
-            if root.message != "": Text { width: parent.width; height: self.preferred-height; text: root.message; color: root.theme.text-secondary; font-family: root.theme.typography.family; font-size: KitMetrics.font-size(root.theme, TypographyRole.control); wrap: word-wrap; }
+            if root.message != "": Text { width: parent.width; height: self.preferred-height; text: root.message; color: root.message-ink; font-family: root.theme.typography.family; font-size: root.message-size; wrap: word-wrap; }
         }
-        // Zero tall without children, so an alert without actions keeps its measured height.
+        // Room for actions placed below; zero tall without them, so an alert
+        // without actions keeps its measured height.
         Rectangle {
-            height: actions.preferred-height > 0px ? actions.preferred-height + root.theme.spacing.unit * 2 : 0px;
-            actions := HorizontalLayout {
-                y: root.theme.spacing.unit * 2; width: parent.width; height: self.preferred-height;
-                spacing: root.theme.spacing.unit * 2; alignment: start;
-                @children
-            }
+            height: !root.inline-actions && actions.preferred-height > 0px ? actions.preferred-height + root.action-gap : 0px;
         }
     }
+    actions := HorizontalLayout {
+        x: root.inline-actions ? copy.x + copy.width + root.gap : copy.x;
+        y: root.inline-actions ? root.inset + (root.row-height - self.preferred-height) / 2 : copy.y + words.preferred-height + root.action-gap;
+        width: root.inline-actions ? self.preferred-width : copy.width;
+        height: self.preferred-height;
+        spacing: root.action-gap; alignment: start;
+        @children
+    }
+    title-measure := Text { x: 0px; y: 0px; width: 0px; height: 0px; visible: false; accessible-role: none; text: root.title; font-family: root.theme.typography.family; font-size: KitMetrics.font-size(root.theme, TypographyRole.control); font-weight: root.theme.typography.weight-semibold; }
+    message-measure := Text { x: 0px; y: 0px; width: 0px; height: 0px; visible: false; accessible-role: none; text: root.message; font-family: root.theme.typography.family; font-size: root.message-size; }
     dismiss := KitIconButton {
         width: self.preferred-width; height: self.preferred-height;
-        x: root.width - self.width - root.inset; y: root.inset;
+        // Centred on the first line, so the target never adds to a one-line alert.
+        x: root.width - self.width - root.inset;
+        y: max(0px, root.inset + root.copy-offset - (self.height - icon.height) / 2);
         visible: root.dismissible; disabled: !root.dismissible;
         theme: root.theme; control-size: ControlSize.compact;
         glyph: root.theme.icons.close; accessible-name: root.dismiss-label;
@@ -128,14 +154,18 @@ export component KitSpinner inherits Rectangle {
 
 // A bar for a known fraction, or, in `indeterminate` mode, a segment that runs
 // along the track (still at the start under reduced motion). `value-text` is
-// the visible reading beside the label; assistive technology gets the number.
+// the visible reading beside the label; `caption` is a secondary line under the
+// bar. Assistive technology gets the number.
 export component KitProgress inherits VerticalLayout {
     in property <KitTheme> theme: KitThemeContext.current;
     in property <float> value;
     in property <string> label;
     in property <string> value-text;
+    in property <string> caption;
     in property <ProgressMode> mode: ProgressMode.determinate;
     in property <ProgressIntent> intent: ProgressIntent.accent;
+    // Paints the bar; a gradient or another ink replaces the intent's color.
+    in property <brush> bar-fill: KitProgressInks.ink(root.theme, root.intent);
     out property <float> bounded-value: min(1,max(0,root.value));
     private property <float> segment: 0.4;
     spacing: root.theme.spacing.unit * 2; vertical-stretch: 0;
@@ -148,14 +178,15 @@ export component KitProgress inherits VerticalLayout {
         if root.label == "": Rectangle { horizontal-stretch: 1; }
         if root.value-text != "": Text { text: root.value-text; color: root.theme.text-secondary; font-family: root.theme.typography.family; font-size: KitMetrics.font-size(root.theme, TypographyRole.control); horizontal-stretch: 0; accessible-role: none; }
     }
-    Rectangle { height: root.theme.spacing.unit * 2; border-radius: min(root.theme.shape.radius-pill, self.height / 2); background: root.theme.border-subtle; clip: true;
+    Rectangle { height: root.theme.geometry.progress-thickness; border-radius: min(root.theme.shape.radius-pill, self.height / 2); background: root.theme.progress-track; clip: true;
         Rectangle {
-            y: 0px; height: parent.height; border-radius: parent.border-radius; background: KitProgressInks.ink(root.theme, root.intent);
+            y: 0px; height: parent.height; border-radius: parent.border-radius; background: root.bar-fill;
             width: root.mode == ProgressMode.indeterminate ? parent.width * root.segment : parent.width * root.bounded-value;
             x: root.mode == ProgressMode.indeterminate && !root.theme.reduced-motion ? -self.width + (parent.width + self.width) * Math.mod(animation-tick() / 1.6s, 1) : 0px;
             animate width { enabled: !root.theme.reduced-motion; duration: root.theme.motion.slow; }
         }
     }
+    if root.caption != "": Text { text: root.caption; color: root.theme.text-secondary; font-family: root.theme.typography.family; font-size: KitMetrics.font-size(root.theme, TypographyRole.caption); wrap: word-wrap; }
 }
 // A ring for a known fraction, or, in `indeterminate` mode, a quarter arc that
 // turns. `diameter` sizes it, `thickness` its stroke, and the centre shows the
@@ -332,6 +363,7 @@ export component KitTooltip inherits Rectangle {
     min-width: content.min-width; preferred-width: content.preferred-width;
     min-height: content.min-height; preferred-height: content.preferred-height; max-height: self.preferred-height;
     focus := FocusScope {
+        capture-key-pressed(event) => { KitInputModality.note-key(event); return reject; }
         focus-on-tab-navigation: false;
         key-pressed(event) => { if (event.text == Key.Escape && root.keyboard-visible) { root.dismiss(); return accept; } return reject; }
         content := VerticalLayout { @children }

@@ -9,10 +9,10 @@ import { ValidationPresentation } from "shared-contracts.slint";
 import { KitTheme, KitThemes, KitMetrics, ButtonIntent, ControlSize, ControlWidth, KitThemeContext, ChoiceRecipe, IconRecipe, OptionRecipe, TypographyRole, ChoiceFlow, ChoiceDirection, ShadowLayer } from "theme.slint";
 import { KitButton, KitPressable } from "button.slint";
 import { KitModalContext } from "modal.slint";
-import { FocusOutline } from "focus.slint";
+import { FocusOutline, KitInputModality } from "focus.slint";
 import { KitFieldLabel } from "field.slint";
 import { KitTextField, TextEscapeBehavior } from "input.slint";
-import { KitSelect, KitSelectTrigger, KitSelectSurface, KitOption, KitOptionBody } from "select.slint";
+import { SelectPopupSession, KitSelect, KitSelectTrigger, KitSelectSurface, KitOption, KitOptionBody } from "select.slint";
 import { KitIcon, KitGlyphs, TurningIcon, IconGlyph } from "icons.slint";
 import { KitSpinner } from "feedback.slint";
 import { Tone } from "display.slint";
@@ -30,6 +30,13 @@ import { ChoiceRow } from "contracts.slint";
 export struct ChoiceIcon { token: int, glyph: IconGlyph }
 import { ChipRow } from "contracts.slint";
 export { ChipRow } from "contracts.slint";
+
+// `outlined` is the bordered group with a filled selection; `raised` is an inset
+// track with a lifted surface under the selection.
+export enum SegmentedAppearance { outlined, raised }
+// `tinted` marks a selected chip with its tone's tint and a strong edge; `solid`
+// inverts it to the primary ink and leaves unselected chips transparent.
+export enum ChipAppearance { tinted, solid }
 
 component ChoiceOption inherits KitPressable {
     in property <ChoiceRow> option-data;
@@ -50,10 +57,14 @@ component ChoiceOption inherits KitPressable {
     activated => { if (root.access == FieldAccess.editable) { root.activate(root.press-token,root.press-generation); } }
     // Read-only keeps the value legible and focusable without press affordance.
     background: root.access == FieldAccess.read-only ? root.recipe.fill : root.disabled ? root.recipe.disabled-fill : root.pressed ? root.recipe.pressed-fill : root.hovered ? root.recipe.hover-fill : root.recipe.fill;
+    // As in KitButton, measure wrapped text at the width assigned by layout.
+    private property <length> measured-width;
+    init => { root.measured-width = root.width; }
+    changed width => { root.measured-width = root.width; }
     min-width: 0px;
     min-height: max(max(root.recipe.height,root.text-size * 1.4 + 2 * root.padding-block),measure.preferred-height + 2 * root.padding-block);
     measure := Text {
-        visible: false; width: max(1px,root.width - 2 * root.padding-inline - root.content-reserve);
+        visible: false; width: max(1px,root.measured-width - 2 * root.padding-inline - root.content-reserve);
         text: root.option-data.label; font-family: root.theme.typography.family; font-size: root.text-size; font-weight: root.text-weight; wrap: word-wrap;
     }
     @children
@@ -151,11 +162,11 @@ component SwitchTrackSlot inherits Rectangle {
         border-width: root.access != FieldAccess.editable ? root.theme.shape.border-width : 0px;
         border-color: root.disabled ? root.theme.disabled-text : root.theme.border-strong;
         Rectangle {
-            x: root.checked ? parent.width - self.width - root.choice.thumb-inset : root.choice.thumb-inset;
-            y: root.choice.thumb-inset;
+            x: root.checked ? parent.width - self.width - root.choice.switch-thumb-inset : root.choice.switch-thumb-inset;
+            y: (parent.height - self.height) / 2;
             width: root.choice.thumb-size; height: root.choice.thumb-size;
             border-radius: min(root.theme.shape.radius-pill, self.width / 2);
-            background: root.access == FieldAccess.read-only ? root.theme.surface : root.checked ? root.theme.on-choice-fill : root.theme.surface;
+            background: root.access == FieldAccess.read-only ? root.theme.choice-thumb : root.checked ? root.theme.switch-thumb-on : root.theme.choice-thumb;
             animate x { enabled: !root.theme.reduced-motion; duration: root.choice.transition; easing: ease-in-out; }
         }
     }
@@ -167,17 +178,31 @@ component SwitchTrackSlot inherits Rectangle {
 export enum ChoiceLabelPosition { end, start }
 
 // The label and optional helper text of a checkbox or switch.
-component ChoiceCaption inherits VerticalLayout {
+component ChoiceCaption inherits Rectangle {
     in property <KitTheme> theme;
     in property <string> label;
     in property <string> description;
     in property <length> text-size;
     in property <int> text-weight;
     in property <bool> disabled;
-    spacing: KitMetrics.label-gap(root.theme) / 2;
-    alignment: center;
-    Text { text: root.label; color: root.disabled ? root.theme.disabled-text : root.theme.text-primary; font-family: root.theme.typography.family; font-size: root.text-size; font-weight: root.text-weight; wrap: word-wrap; vertical-alignment: center; }
-    if root.description != "": Text { text: root.description; color: root.disabled ? root.theme.disabled-text : root.theme.text-secondary; font-family: root.theme.typography.family; font-size: KitMetrics.font-size(root.theme, TypographyRole.caption); wrap: word-wrap; }
+    // As with a wrapped KitButton, the assigned width is an input to native
+    // text measurement. Keep it out of the binding that supplies flex height.
+    private property <length> measured-width;
+    init => { root.measured-width = root.width; }
+    changed width => { root.measured-width = root.width; }
+    out property <length> measured-height: body.preferred-height;
+    min-width: 0px;
+    // The label alone sets the natural width; a description wraps beneath it.
+    preferred-width: root.label == "" ? 0px : title.preferred-width;
+    preferred-height: root.measured-height;
+    horizontal-stretch: 1;
+    body := VerticalLayout {
+        width: root.measured-width;
+        spacing: KitMetrics.label-gap(root.theme) / 2;
+        alignment: center;
+        title := Text { text: root.label; color: root.disabled ? root.theme.disabled-text : root.theme.text-primary; font-family: root.theme.typography.family; font-size: root.text-size; font-weight: root.text-weight; wrap: word-wrap; vertical-alignment: center; }
+        if root.description != "": Text { text: root.description; color: root.disabled ? root.theme.disabled-text : root.theme.text-secondary; font-family: root.theme.typography.family; font-size: KitMetrics.font-size(root.theme, TypographyRole.caption); wrap: word-wrap; }
+    }
 }
 
 // All boolean skins use the same Pressable activation and cancellation machine.
@@ -224,8 +249,13 @@ export component KitCheckbox inherits KitPressable {
     changed has-focus => { if (!root.has-focus && root.access == FieldAccess.editable) { checks.note-blur(); } }
     form-submit-on-return: true;
     changed access => { root.cancel-press(); }
-    // Edition 1.19 includes the caption’s conditional description in its layout.
-    min-height: max(root.recipe.height, root.text-size * 1.4 + 2 * root.padding-block, label.preferred-height + 2 * root.padding-block);
+    min-height: max(root.recipe.height, root.text-size * 1.4 + 2 * root.padding-block, label.measured-height + 2 * root.padding-block);
+    // An intrinsic control is as wide as its indicator and its label on one
+    // line, and never narrower than the pressable default unless it has no
+    // caption at all. A control that fills keeps the pressable default.
+    preferred-width: root.control-width == ControlWidth.intrinsic
+        ? (root.label == "" && root.description == "" ? row.preferred-width + 2 * root.padding-inline : max(120px, row.preferred-width + 2 * root.padding-inline))
+        : 120px;
     accessible-role: checkbox;
     accessible-name: root.label;
     accessible-checkable: true;
@@ -233,8 +263,8 @@ export component KitCheckbox inherits KitPressable {
     accessible-read-only: root.access == FieldAccess.read-only;
     accessible-description: checks.show-error ? checks.validation-message : root.state == CheckState.mixed ? (root.description != "" ? root.mixed-label + ". " + root.description : root.mixed-label) : root.description;
     activated => { if (root.access == FieldAccess.editable) { checks.note-edit(); let next = root.state == CheckState.checked ? CheckState.unchecked : CheckState.checked; if (root.ownership == Ownership.local) { root.state = next; } root.toggled(next); } }
-    HorizontalLayout {
-        spacing: root.choice.label-gap;
+    row := HorizontalLayout {
+        spacing: root.label == "" && root.description == "" ? 0px : root.choice.label-gap;
         if root.label-position == ChoiceLabelPosition.end: CheckBoxSlot { theme: root.theme; control-size: root.control-size; state: root.state; invalid: checks.show-error; access: root.access; top-aligned: root.description != ""; line-height: root.text-size * 1.4; }
         label := ChoiceCaption { theme: root.theme; label: root.label; description: root.description; text-size: root.text-size; text-weight: root.text-weight; disabled: root.disabled; }
         if root.label-position == ChoiceLabelPosition.start: CheckBoxSlot { theme: root.theme; control-size: root.control-size; state: root.state; invalid: checks.show-error; access: root.access; top-aligned: root.description != ""; line-height: root.text-size * 1.4; }
@@ -281,8 +311,13 @@ export component KitSwitch inherits KitPressable {
     changed has-focus => { if (!root.has-focus && root.access == FieldAccess.editable) { checks.note-blur(); } }
     form-submit-on-return: true;
     changed access => { root.cancel-press(); }
-    // Edition 1.19 includes the caption’s conditional description in its layout.
-    min-height: max(root.recipe.height, root.text-size * 1.4 + 2 * root.padding-block, label.preferred-height + 2 * root.padding-block);
+    min-height: max(root.recipe.height, root.text-size * 1.4 + 2 * root.padding-block, label.measured-height + 2 * root.padding-block);
+    // An intrinsic control is as wide as its indicator and its label on one
+    // line, and never narrower than the pressable default unless it has no
+    // caption at all. A control that fills keeps the pressable default.
+    preferred-width: root.control-width == ControlWidth.intrinsic
+        ? (root.label == "" && root.description == "" ? row.preferred-width + 2 * root.padding-inline : max(120px, row.preferred-width + 2 * root.padding-inline))
+        : 120px;
     accessible-role: switch;
     accessible-name: root.label;
     accessible-checkable: true;
@@ -290,8 +325,8 @@ export component KitSwitch inherits KitPressable {
     accessible-read-only: root.access == FieldAccess.read-only;
     accessible-description: checks.show-error ? checks.validation-message : root.description;
     activated => { if (root.access == FieldAccess.editable) { checks.note-edit(); let next = !root.checked; if (root.ownership == Ownership.local) { root.checked = next; } root.toggled(next); } }
-    HorizontalLayout {
-        spacing: root.choice.label-gap;
+    row := HorizontalLayout {
+        spacing: root.label == "" && root.description == "" ? 0px : root.choice.label-gap;
         if root.label-position == ChoiceLabelPosition.end: SwitchTrackSlot { theme: root.theme; control-size: root.control-size; checked: root.checked; invalid: checks.show-error; disabled: root.disabled; access: root.access; top-aligned: root.description != ""; line-height: root.text-size * 1.4; }
         label := ChoiceCaption { theme: root.theme; label: root.label; description: root.description; text-size: root.text-size; text-weight: root.text-weight; disabled: root.disabled; }
         if root.label-position == ChoiceLabelPosition.start: SwitchTrackSlot { theme: root.theme; control-size: root.control-size; checked: root.checked; invalid: checks.show-error; disabled: root.disabled; access: root.access; top-aligned: root.description != ""; line-height: root.text-size * 1.4; }
@@ -313,9 +348,10 @@ component ChoiceKeyboard inherits FocusScope {
     private property <bool> held;
     private property <bool> keyboard-focus;
     out property <bool> focus-visible: root.has-focus && root.keyboard-focus;
-    public function pointer-focus() { root.focus(); root.keyboard-focus = false; }
+    public function pointer-focus() { KitInputModality.note-pointer(); root.focus(); root.keyboard-focus = false; }
+    capture-key-pressed(event) => { KitInputModality.note-key(event); return reject; }
     focus-gained(reason) => {
-        if (reason == FocusReason.tab-navigation || reason == FocusReason.programmatic) { root.keyboard-focus = true; }
+        if (reason == FocusReason.tab-navigation || reason == FocusReason.programmatic) { root.keyboard-focus = KitInputModality.ring-on-focus(reason); }
         else if (reason == FocusReason.pointer-click) { root.keyboard-focus = false; }
     }
     changed access => { root.held = false; }
@@ -487,6 +523,17 @@ component SegmentedOption inherits ChoiceOption {
     // another tone paints its subtle tint under its own ink, as a selected
     // chip of that tone does. Read-only keeps the pressed tone.
     in property <Tone> selected-tone: Tone.accent;
+    in property <SegmentedAppearance> appearance: SegmentedAppearance.outlined;
+    // Sizes the segment to its label on one line.
+    in property <bool> hug;
+    private property <bool> raised: root.appearance == SegmentedAppearance.raised;
+    recipe: root.raised ? KitThemes.segment-recipe(root.theme, root.control-size, root.option-data.selected && root.access != FieldAccess.read-only)
+        : KitThemes.button-recipe(root.theme, root.intent, root.control-size);
+    private property <length> natural-width: natural-label.preferred-width + 2 * root.icon-reserve + 2 * root.padding-inline;
+    min-width: root.hug ? root.natural-width : 0px;
+    max-width: root.hug ? root.natural-width : 100000px;
+    horizontal-stretch: root.hug ? 0 : 1;
+    natural-label := Text { visible: false; accessible-role: none; text: root.option-data.label; font-family: root.theme.typography.family; font-size: root.text-size; font-weight: root.text-weight; }
     private property <bool> editable-selected: root.option-data.selected && root.access != FieldAccess.read-only;
     private property <bool> toned: root.editable-selected && root.selected-tone != Tone.accent;
     private property <color> tone-fill: root.selected-tone == Tone.success ? root.theme.success-subtle
@@ -499,19 +546,21 @@ component SegmentedOption inherits ChoiceOption {
         : root.selected-tone == Tone.danger ? root.theme.danger
         : root.selected-tone == Tone.information ? root.theme.information
         : root.theme.text-primary;
-    private property <color> ink: root.disabled ? root.recipe.disabled-foreground : root.toned ? root.tone-ink : root.recipe.foreground;
+    private property <color> ink: root.disabled ? root.recipe.disabled-foreground
+        : root.raised ? (root.option-data.selected || root.hovered ? root.theme.text-primary : root.theme.text-secondary)
+        : root.toned ? root.tone-ink : root.recipe.foreground;
     private property <length> icon-reserve: root.icons.length > 0 ? KitMetrics.icon-size(root.theme, root.control-size) + KitMetrics.inline-gap(root.theme) : 0px;
     content-reserve: 2 * root.icon-reserve;
     control-width: ControlWidth.fill;
     accessible-name: root.option-data.label;
     disabled: root.option-data.disabled || root.access == FieldAccess.disabled;
     intent: root.editable-selected && root.selected-tone == Tone.accent ? ButtonIntent.primary : ButtonIntent.quiet;
-    background: root.disabled ? root.recipe.disabled-fill : root.access == FieldAccess.read-only ? (root.option-data.selected ? root.theme.pressed : root.theme.canvas) : root.toned ? root.tone-fill : root.pressed ? root.recipe.pressed-fill : root.hovered ? root.recipe.hover-fill : root.recipe.fill;
+    background: root.disabled ? root.recipe.disabled-fill : root.access == FieldAccess.read-only ? (root.option-data.selected ? root.theme.pressed : root.raised ? transparent : root.theme.canvas) : root.raised ? (root.pressed ? root.recipe.pressed-fill : root.hovered ? root.recipe.hover-fill : root.recipe.fill) : root.toned ? root.tone-fill : root.pressed ? root.recipe.pressed-fill : root.hovered ? root.recipe.hover-fill : root.recipe.fill;
     accessible-role: radio-button; accessible-checked: root.option-data.selected;
     accessible-read-only: root.access == FieldAccess.read-only;
     // A primary segment carries the ring in its on-accent ink; a toned tint
     // keeps the theme's ring colour.
-    focus-ring: root.editable-selected && !root.disabled && root.access == FieldAccess.editable && root.selected-tone == Tone.accent ? KitThemes.selected-inset-focus(root.theme) : KitThemes.inset-focus(root.theme);
+    focus-ring: !root.raised && root.editable-selected && !root.disabled && root.access == FieldAccess.editable && root.selected-tone == Tone.accent ? KitThemes.selected-inset-focus(root.theme) : KitThemes.inset-focus(root.theme);
     for icon in root.icons: Rectangle {
         if icon.token == root.option-data.token: KitIcon {
             x: 0px; y: (root.height - 2 * root.padding-block - self.height) / 2;
@@ -526,7 +575,7 @@ component SegmentedOption inherits ChoiceOption {
         text: root.option-data.label;
         color: root.ink;
         font-family: root.theme.typography.family; font-size: root.text-size; font-weight: root.text-weight;
-        wrap: word-wrap; vertical-alignment: center; horizontal-alignment: center;
+        wrap: root.hug ? no-wrap : word-wrap; vertical-alignment: center; horizontal-alignment: center;
     }
 }
 
@@ -554,7 +603,30 @@ export component KitSegmentedControl inherits Rectangle {
         invalid => { root.invalid(); }
     }
 
-    min-width: 0px; preferred-width: 280px; max-width: 100000px; horizontal-stretch: 1;
+    in property <SegmentedAppearance> appearance: SegmentedAppearance.outlined;
+    // `intrinsic` sizes a horizontal group and each segment to its labels, on one line.
+    in property <ControlWidth> control-width: ControlWidth.fill;
+    private property <bool> raised: root.appearance == SegmentedAppearance.raised;
+    private property <bool> hug: root.control-width == ControlWidth.intrinsic;
+    // Measured apart from the option grid, whose columns may follow a direction
+    // the host derives from the width.
+    private property <length> segment-inset: root.raised ? root.theme.spacing.unit * 3.5 : KitMetrics.density(root.theme, root.control-size).padding-inline;
+    private property <length> segment-reserve: root.icons.length > 0 ? 2 * (KitMetrics.icon-size(root.theme, root.control-size) + KitMetrics.inline-gap(root.theme)) : 0px;
+    private property <length> hug-width: labels.preferred-width;
+    min-width: root.hug ? root.hug-width : 0px; preferred-width: root.hug ? root.hug-width : 280px; max-width: root.hug ? root.hug-width : 100000px; horizontal-stretch: root.hug ? 0 : 1;
+    labels := HorizontalLayout {
+        visible: false; height: 0px;
+        padding-left: root.choice.group-padding; padding-right: root.choice.group-padding;
+        spacing: root.choice.segment-gap;
+        for index in (root.hug ? root.render-count : 0): HorizontalLayout {
+            padding-left: root.segment-inset + root.segment-reserve / 2; padding-right: self.padding-left;
+            Text {
+                accessible-role: none; text: root.render-row(index).label; font-family: root.theme.typography.family;
+                font-size: KitMetrics.font-size(root.theme, TypographyRole.control);
+                font-weight: root.raised ? root.theme.typography.weight-semibold : root.theme.typography.weight-medium;
+            }
+        }
+    }
     in property <KitTheme> theme: KitThemeContext.current;
     in property <ControlSize> control-size: ControlSize.medium;
     in property <FieldAccess> access: FieldAccess.editable;
@@ -593,8 +665,8 @@ export component KitSegmentedControl inherits Rectangle {
         ? Math.floor(root.active-index / root.column-count) * root.column-count + root.column-count - 1 - Math.mod(root.active-index, root.column-count) : root.active-index;
     accessible-orientation: root.direction == ChoiceDirection.vertical ? Orientation.vertical : Orientation.horizontal;
     private property <ChoiceRecipe> choice: KitThemes.choice-recipe(root.theme, root.control-size);
-    border-radius: root.choice.group-radius; background: root.theme.canvas;
-    border-width: root.theme.shape.border-width; border-color: checks.show-error ? root.theme.danger : root.theme.border-subtle;
+    border-radius: root.raised ? root.choice.group-radius + root.theme.shape.border-width : root.choice.group-radius; background: root.raised ? root.theme.surface-inset : root.theme.canvas;
+    border-width: root.raised && !checks.show-error ? 0px : root.theme.shape.border-width; border-color: checks.show-error ? root.theme.danger : root.theme.border-subtle;
     preferred-height: max(choices.min-height,choices.preferred-height);
     vertical-stretch: 0;
     accessible-read-only: root.access == FieldAccess.read-only;
@@ -608,9 +680,9 @@ export component KitSegmentedControl inherits Rectangle {
         choices := VerticalLayout {
             width: root.width; height: self.preferred-height;
             padding: root.choice.group-padding;
-            spacing: root.choice.group-padding;
+            spacing: root.choice.segment-gap;
             for row-index in ceil(root.render-count / root.column-count): HorizontalLayout {
-                spacing: root.choice.group-padding;
+                spacing: root.choice.segment-gap;
                 for column in root.column-count: option := SegmentedOption { modal-layer: root.modal-layer;
                     private property <int> row-start: row-index * root.column-count;
                     private property <int> source-index: self.row-start + (root.flow == ChoiceFlow.right-to-left && root.direction == ChoiceDirection.horizontal ? root.column-count - 1 - column : column);
@@ -618,7 +690,7 @@ export component KitSegmentedControl inherits Rectangle {
                     disabled: self.source-index >= root.render-count || self.option-data.disabled || root.access == FieldAccess.disabled;
                     accessible-item-index: self.source-index; accessible-item-count: root.render-count;
                     option-data: root.render-row(self.source-index); generation: root.generation; access: root.access;
-                    icons: root.icons; selected-tone: root.selected-tone;
+                    icons: root.icons; selected-tone: root.selected-tone; appearance: root.appearance; hug: root.hug;
                     theme: root.theme; control-size: root.control-size;
                     focus-indicated: keyboard.focus-visible && root.active-token == self.option-data.token;
                     activate(token,generation) => { keyboard.pointer-focus(); if (root.access == FieldAccess.editable) { root.handle-activate(token,generation); } }
@@ -845,6 +917,10 @@ export component KitChipButton inherits KitPressable {
     // not pressed. A shortcut chip that only runs an action clears this, and
     // `selected` then only paints.
     in property <bool> checkable: true;
+    in property <ChipAppearance> appearance: ChipAppearance.tinted;
+    private property <bool> solid: root.appearance == ChipAppearance.solid;
+    private property <color> chip-ink: root.disabled ? root.recipe.disabled-foreground
+        : !root.solid ? root.recipe.foreground : root.selected ? root.theme.canvas : root.theme.text-secondary;
     in property <int> token;
     in property <int> generation;
     callback activate(int, int);
@@ -862,7 +938,7 @@ export component KitChipButton inherits KitPressable {
         : root.theme.pressed;
     // A neutral selected chip takes the text colour as its edge, so it stays
     // distinct from an unselected chip under the pointer.
-    private property <color> tone-ink: root.tone == Tone.accent ? root.theme.accent
+    private property <color> tone-ink: root.tone == Tone.accent ? root.theme.accent-ink
         : root.tone == Tone.success ? root.theme.success
         : root.tone == Tone.warning ? root.theme.warning
         : root.tone == Tone.danger ? root.theme.danger
@@ -874,12 +950,13 @@ export component KitChipButton inherits KitPressable {
     preferred-width: root.natural-width;
     corner-radius: min(root.theme.shape.radius-pill, root.height / 2);
     background: root.disabled ? root.recipe.disabled-fill
-        : root.selected ? root.tone-fill
+        : root.selected ? (root.solid ? root.theme.text-primary : root.tone-fill)
         : root.pressed ? root.theme.pressed
         : root.hovered ? root.theme.hover
-        : root.theme.surface;
-    border-width: root.selected ? root.theme.shape.border-width-strong : root.theme.shape.border-width;
+        : root.solid ? transparent : root.theme.surface;
+    border-width: root.selected && !root.solid ? root.theme.shape.border-width-strong : root.theme.shape.border-width;
     border-color: root.disabled ? root.theme.border-subtle
+        : root.solid ? (root.selected ? root.theme.text-primary : root.theme.control-border)
         : root.selected ? root.tone-ink
         : root.hovered || root.pressed ? root.theme.border-strong
         : root.theme.border-subtle;
@@ -899,12 +976,12 @@ export component KitChipButton inherits KitPressable {
                 theme: root.theme; control-size: root.control-size;
                 y: (parent.height - self.height) / 2;
                 glyph: root.glyph;
-                ink: root.disabled ? root.recipe.disabled-foreground : root.selected && root.tone != Tone.neutral ? root.tone-ink : root.recipe.foreground;
+                ink: !root.solid && !root.disabled && root.selected && root.tone != Tone.neutral ? root.tone-ink : root.chip-ink;
             }
         }
         text := Text {
             text: root.label;
-            color: root.disabled ? root.recipe.disabled-foreground : root.recipe.foreground;
+            color: root.chip-ink;
             font-family: root.theme.typography.family; font-size: root.text-size;
             font-weight: root.selected ? max(root.text-weight, root.theme.typography.weight-semibold) : root.text-weight;
             vertical-alignment: center;
@@ -988,14 +1065,13 @@ export component KitMultiSelect inherits Rectangle {
     callback limit-reached(OptionRow);
     out property <bool> at-limit: selection.at-limit;
     out property <bool> is-open: root.state.open;
-    public function open() { if (root.access == FieldAccess.editable) { selection.open(); } }
+    public function open() { if (root.access == FieldAccess.editable && !KitModalContext.inert(root.modal-layer)) { selection.open(); } }
     public function close() { if (root.state.open) { selection.dismiss(CloseReason.programmatic); root.dismiss(CloseReason.programmatic); } }
     vertical-stretch: 0;
     private property <SelectionRef> focused-chip;
     out property <bool> has-focus: selector.has-focus || root.focused-chip.present;
     changed has-focus => { if (!root.has-focus && !root.state.open && !selector.popup-visible && root.access == FieldAccess.editable) { checks.note-blur(); } }
     public function take-focus() { selector.take-focus(); }
-    changed access => { selector.cancel-press(); if (root.access != FieldAccess.editable && root.state.open) { root.dismiss(CloseReason.programmatic); } }
     VerticalLayout {
         spacing: KitMetrics.label-gap(root.theme);
         if root.access == FieldAccess.read-only && root.chips.length > 0: ChipWrap {
@@ -1023,6 +1099,7 @@ export component KitMultiSelect inherits Rectangle {
             }
         }
         selector := KitSelect {
+            modal-layer: root.modal-layer;
             theme: root.theme; control-size: root.control-size; rows: root.rows; state: root.state; choice-rows: root.choice-rows; label: root.label; placeholder: root.placeholder; value-label: root.value-label;
             unavailable-label: root.unavailable-label;
             access: root.access;
@@ -1131,6 +1208,10 @@ export component KitTagInput inherits Rectangle {
     }
 }
 
+component SuggestionEditor inherits KitTextField {
+    out property <bool> composing: root.has-preedit();
+}
+
 // The inline native editor owns the combobox field while the popup presents
 // the option list and status. Query draft and accepted selection stay separate.
 export component KitCombobox inherits Rectangle {
@@ -1204,7 +1285,6 @@ export component KitCombobox inherits Rectangle {
     callback end-reached();
     callback tab-navigation(bool) -> KitKeyResult;
     private property <PopupViewport> popup-viewport;
-    private property <bool> opened: root.state.open;
     private property <bool> editing-draft;
     private property <bool> syncing-text;
     private property <string> pending-query;
@@ -1219,12 +1299,12 @@ export component KitCombobox inherits Rectangle {
     accessible-placeholder-text: root.placeholder;
     accessible-value: root.text != "" ? root.text : root.selected-label;
     accessible-expanded: root.state.open;
-    accessible-expandable: root.access == FieldAccess.editable;
+    accessible-expandable: session.eligible;
     accessible-action-expand => {
         if (root.access == FieldAccess.editable && !root.state.open) { root.handle-open-requested(); }
     }
     accessible-read-only: root.access == FieldAccess.read-only;
-    accessible-enabled: root.access != FieldAccess.disabled;
+    accessible-enabled: root.access != FieldAccess.disabled && !KitModalContext.inert(root.modal-layer);
     accessible-description: KitStrings.join-description(checks.show-error ? checks.validation-message : root.status-text, root.required ? KitStrings.required-label : "");
     private property <bool> popup-focused;
     out property <bool> has-focus: editor.has-focus || trigger.has-focus || root.popup-focused;
@@ -1244,7 +1324,7 @@ export component KitCombobox inherits Rectangle {
         }
     }
     changed has-focus => {
-        if (!root.has-focus && !root.state.open && root.access == FieldAccess.editable) {
+        if (!root.has-focus && !root.state.open && session.eligible) {
             if (root.editing-draft) {
                 if (root.allow-custom-value) { root.commit-custom-value(); }
                 else { root.restore-accepted-text(); }
@@ -1252,18 +1332,17 @@ export component KitCombobox inherits Rectangle {
             checks.note-blur();
         }
     }
-    public function take-focus() { editor.take-focus(); }
+    public function take-focus() { if (!KitModalContext.inert(root.modal-layer)) { editor.take-focus(); } }
     out property <bool> is-open: root.state.open;
-    public function open() { if (root.access == FieldAccess.editable && !root.state.open) { selection.open(); } }
+    public function open() { if (session.eligible && !root.state.open) { selection.open(); } }
     public function close() { if (root.state.open) { root.handle-dismiss(CloseReason.programmatic); } }
     public function clear() {
         // The shared native action owns deletion, undo and composition guards.
-        editor.clear();
+        if (session.eligible) { editor.clear(); }
     }
     changed access => {
         trigger.cancel-press();
         if (root.has-focus) { root.take-focus(); }
-        if (root.access != FieldAccess.editable && root.state.open) { popup.close(); root.handle-dismiss(CloseReason.programmatic); }
     }
     debounce-timer := Timer {
         interval: Math.max(0ms, root.query-debounce);
@@ -1292,7 +1371,7 @@ export component KitCombobox inherits Rectangle {
         root.syncing-text = false;
     }
     function commit-custom-value() {
-        if (!root.allow-custom-value || root.access != FieldAccess.editable) { return; }
+        if (!root.allow-custom-value || !session.eligible) { return; }
         debounce-timer.running = false;
         root.editing-draft = false;
         root.syncing-text = true;
@@ -1303,7 +1382,7 @@ export component KitCombobox inherits Rectangle {
         }
     }
     function handle-inline-edited(draft: string) {
-        if (root.syncing-text || root.access != FieldAccess.editable) { return; }
+        if (root.syncing-text || !session.eligible) { return; }
         checks.note-edit();
         root.editing-draft = true;
         if (root.allow-custom-value && root.ownership == Ownership.local && root.selected.present && draft != root.selected-label) {
@@ -1368,30 +1447,40 @@ export component KitCombobox inherits Rectangle {
         return KitKeyResult.reject;
     }
     function advance-tab(reverse: bool) -> KitKeyResult {
+        if (!session.eligible) { return KitKeyResult.reject; }
         root.handle-dismiss(CloseReason.programmatic);
-        // Native close restores its parent focus. Complete it before the host
-        // advances Tab, while preserving a session reopened by dismiss().
+        // Complete presentation closure before the host advances Tab, while
+        // preserving a session reopened by dismiss().
         if (!root.state.open) { popup.close(); }
         return root.tab-navigation(reverse);
     }
-    changed opened => {
-        if (root.opened) {
-            if (root.access == FieldAccess.editable) { editor.take-focus(); }
+    session := SelectPopupSession {
+        access: root.access; modal-layer: root.modal-layer;
+        opened: root.state.open; presented: popup.is-open;
+        defer-show: editor.composing;
+        show-popup => {
+            // Leave no parent focus target for a delayed native close. Slint
+            // collapses the editor selection on blur; retain its UTF-8 offsets.
+            let anchor = editor.selection-anchor;
+            let cursor = editor.cursor-position;
+            editor.take-focus();
+            editor.blur();
             root.popup-viewport = KitFieldService.popup-viewport();
             popup.show();
-            if (root.access == FieldAccess.editable) { editor.take-focus(); }
-        } else {
-            // The native editor keeps focus while suggestions are open. Closing
-            // must not steal focus back from an outside pointer destination.
+            editor.take-focus();
+            if (anchor != cursor) { editor.set-selection(anchor, cursor); }
+        }
+        hide-popup => { popup.close(); }
+        dismiss(reason) => { root.handle-dismiss(reason); }
+        closed(restore-focus) => {
             popup.close();
             debounce-timer.running = false;
             root.pending-query = "";
             if (root.query != "") { root.query = ""; root.query-edited(""); }
         }
+        changed presented => { if (!self.presented) { root.popup-focused = false; } }
     }
-    private property <bool> presented: popup.is-open;
-    changed presented => { if (!root.presented) { root.popup-focused = false; if (root.state.open) { root.handle-dismiss(CloseReason.host-closed); } } }
-    editor := KitTextField { modal-layer: root.modal-layer;
+    editor := SuggestionEditor { modal-layer: root.modal-layer;
         implicit-form-submit: false;
         width: root.width;
         theme: root.theme;
@@ -1564,9 +1653,9 @@ export component KitCombobox inherits Rectangle {
             root.chosen(row);
         }
     }
-    function handle-navigate(step: NavigationStep) { if (root.access != FieldAccess.editable) { return; } selection.navigate(step); root.navigate(step); }
+    function handle-navigate(step: NavigationStep) { if (!session.eligible) { return; } selection.navigate(step); root.navigate(step); }
     function handle-activate(token: int, generation: int) {
-        if (root.access != FieldAccess.editable) { return; }
+        if (!session.eligible) { return; }
         let row = KitSelectionService.source(root.rows, token);
         if (KitSelectionService.ready && root.options.length == 0 && generation == root.state.generation && row.token == token && !row.disabled) { checks.note-edit(); }
         selection.activate(token, generation); root.activate(token, generation);
@@ -1574,19 +1663,19 @@ export component KitCombobox inherits Rectangle {
     function handle-dismiss(reason: CloseReason) {
         debounce-timer.running = false;
         root.pending-query = "";
-        let reset-by-draft = root.editing-draft && (reason == CloseReason.escape || reason == CloseReason.outside-press || reason == CloseReason.host-closed);
+        let reset-by-draft = root.editing-draft && (KitModalContext.inert(root.modal-layer) || reason == CloseReason.escape || reason == CloseReason.outside-press || reason == CloseReason.host-closed);
         let had-query = root.query != "";
         if (reset-by-draft) {
-            if (root.allow-custom-value && reason != CloseReason.escape) { root.commit-custom-value(); }
+            if (session.eligible && root.allow-custom-value && reason != CloseReason.escape) { root.commit-custom-value(); }
             else { root.restore-accepted-text(); }
         }
         selection.dismiss(reason);
         root.dismiss(reason);
         if (reset-by-draft && had-query && root.query == "" && !root.state.open) { root.query-edited(""); }
     }
-    function handle-typeahead(text: string) { if (root.access != FieldAccess.editable) { return; } selection.typeahead(text); root.typeahead(text); }
-    function handle-open-requested() { if (root.access != FieldAccess.editable) { return; } selection.open(); root.open-requested(); }
-    function handle-query-edited(text: string) { root.query = text; root.schedule-query-edited(text); }
+    function handle-typeahead(text: string) { if (!session.eligible) { return; } selection.typeahead(text); root.typeahead(text); }
+    function handle-open-requested() { if (!session.eligible) { return; } selection.open(); root.open-requested(); }
+    function handle-query-edited(text: string) { if (!session.eligible) { return; } root.query = text; root.schedule-query-edited(text); }
 }
 
 // One mark of a slider: a tick on the track and an optional label. The value is
@@ -1670,6 +1759,8 @@ component SliderMarks inherits Rectangle {
 // Numeric positions are renderer projections only. The Rust bounded-value
 // controller owns canonical values, steps and commits, including decimal domains.
 component SliderKeyboard inherits FocusScope {
+    capture-key-pressed(event) => { KitInputModality.note-key(event); return reject; }
+    focus-gained(reason) => { KitInputModality.ring-on-focus(reason); }
     in property <int> modal-layer;
     in property <FieldAccess> access: FieldAccess.editable;
     in property <bool> gesture-active;
@@ -1723,6 +1814,9 @@ export component KitSlider inherits Rectangle {
     // The edge of a filled track, drawn over the fill. A host whose page
     // already sets the control apart passes `transparent`.
     in property <brush> edge-brush: root.disabled ? root.theme.border-subtle : root.theme.border-strong;
+    // The painted thickness of a line track. The thumb and the pointer area
+    // keep their size.
+    in property <length> track-thickness: root.choice.slider-track-height;
     // The corner radius of a filled track: the container radius, never more
     // than half the track's shorter side. A line track is always a pill.
     in property <length> track-radius: min(root.theme.shape.radius-container, min(root.body-width, root.body-height) / 2);
@@ -1743,6 +1837,9 @@ export component KitSlider inherits Rectangle {
     callback gesture-started();
     callback committed();
     callback cancelled();
+    out property <bool> has-focus: keyboard.has-focus;
+    callback focus-observed(bool);
+    changed has-focus => { root.focus-observed(root.has-focus); }
     private property <bool> gesture-active;
     private property <bool> vertical: root.direction == ChoiceDirection.vertical;
     private property <bool> rtl: !root.vertical && root.flow == ChoiceFlow.right-to-left;
@@ -1817,8 +1914,8 @@ export component KitSlider inherits Rectangle {
     track := Rectangle {
         x: root.filled ? 0px : root.vertical ? (root.body-width - self.width) / 2 : root.edge;
         y: root.filled ? 0px : root.vertical ? root.edge : (root.body-height - self.height) / 2;
-        width: root.filled ? root.body-width : root.vertical ? root.choice.slider-track-height : root.width - 2 * root.edge;
-        height: root.filled ? root.body-height : root.vertical ? root.height - 2 * root.edge : root.choice.slider-track-height;
+        width: root.filled ? root.body-width : root.vertical ? root.track-thickness : root.width - 2 * root.edge;
+        height: root.filled ? root.body-height : root.vertical ? root.height - 2 * root.edge : root.track-thickness;
         border-radius: root.filled ? min(root.track-radius, min(self.width, self.height) / 2) : min(self.width, self.height) / 2;
         clip: root.filled;
         background: root.track-brush;
@@ -1851,7 +1948,7 @@ export component KitSlider inherits Rectangle {
             border-width: root.theme.shape.border-width;
             border-color: root.edge-brush;
         }
-        if root.filled && keyboard.has-focus: FocusOutline { ring: KitThemes.inset-focus(root.theme); radius: parent.border-radius; host-width: parent.width; host-height: parent.height; }
+        if KitInputModality.keyboard && root.filled && keyboard.has-focus: FocusOutline { ring: KitThemes.inset-focus(root.theme); radius: parent.border-radius; host-width: parent.width; host-height: parent.height; }
     }
     mark-view := SliderMarks {
         width: root.width; height: root.height;
@@ -1881,7 +1978,7 @@ export component KitSlider inherits Rectangle {
         drop-shadow-offset-y: root.disc-handle ? self.disc-shadow.offset-y : 0px;
         drop-shadow-blur: root.disc-handle ? self.disc-shadow.blur : 0px;
         drop-shadow-color: root.disc-handle ? self.disc-shadow.color : transparent;
-        if !root.filled && keyboard.has-focus: FocusOutline { ring: KitThemes.inset-focus(root.theme); radius: parent.border-radius; host-width: parent.width; host-height: parent.height; }
+        if KitInputModality.keyboard && !root.filled && keyboard.has-focus: FocusOutline { ring: KitThemes.inset-focus(root.theme); radius: parent.border-radius; host-width: parent.width; host-height: parent.height; }
     }
     keyboard := SliderKeyboard { modal-layer: root.modal-layer;
         enabled: !root.disabled && !KitModalContext.inert(root.modal-layer);
@@ -1893,7 +1990,7 @@ export component KitSlider inherits Rectangle {
     pointer := TouchArea {
         enabled: root.access == FieldAccess.editable && (!root.service-ready || root.spec-valid) && !KitModalContext.inert(root.modal-layer);
         pointer-event(event) => {
-            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) { keyboard.focus(); root.gesture-active = true; root.snapshot = root.value; root.gesture-started(); root.update-position(); }
+            if (event.kind == PointerEventKind.down && event.button == PointerEventButton.left) { KitInputModality.note-pointer(); keyboard.focus(); root.gesture-active = true; root.snapshot = root.value; root.gesture-started(); root.update-position(); }
             if (event.kind == PointerEventKind.up && event.button == PointerEventButton.left && root.gesture-active) { root.gesture-active = false; root.handle-commit(); }
             if (event.kind == PointerEventKind.cancel && root.gesture-active) { root.gesture-active = false; root.handle-cancel(); }
         }
@@ -2067,7 +2164,7 @@ export component KitRangeSlider inherits Rectangle {
         accessible-action-set-value(value) => { root.handle-accessible-value(RangeThumb.lower, value); }
         accessible-action-increment => { if (root.access == FieldAccess.editable) { root.handle-navigate(RangeThumb.lower,NavigationStep.next); } }
         accessible-action-decrement => { if (root.access == FieldAccess.editable) { root.handle-navigate(RangeThumb.lower,NavigationStep.previous); } }
-        focus-gained(reason) => { root.active-thumb = RangeThumb.lower; }
+        focus-gained(reason) => { KitInputModality.ring-on-focus(reason); root.active-thumb = RangeThumb.lower; }
         navigate(step) => { root.handle-navigate(RangeThumb.lower,step); }
         committed => { root.handle-commit(RangeThumb.lower); }
         cancelled => { root.gesture-active = false; root.handle-cancel(RangeThumb.lower); }
@@ -2087,7 +2184,7 @@ export component KitRangeSlider inherits Rectangle {
         accessible-action-set-value(value) => { root.handle-accessible-value(RangeThumb.upper, value); }
         accessible-action-increment => { if (root.access == FieldAccess.editable) { root.handle-navigate(RangeThumb.upper,NavigationStep.next); } }
         accessible-action-decrement => { if (root.access == FieldAccess.editable) { root.handle-navigate(RangeThumb.upper,NavigationStep.previous); } }
-        focus-gained(reason) => { root.active-thumb = RangeThumb.upper; }
+        focus-gained(reason) => { KitInputModality.ring-on-focus(reason); root.active-thumb = RangeThumb.upper; }
         navigate(step) => { root.handle-navigate(RangeThumb.upper,step); }
         committed => { root.handle-commit(RangeThumb.upper); }
         cancelled => { root.gesture-active = false; root.handle-cancel(RangeThumb.upper); }
@@ -2096,13 +2193,13 @@ export component KitRangeSlider inherits Rectangle {
         x: root.vertical ? (root.body-width - self.width) / 2 : root.choice.thumb-inset + (parent.width - 2 * root.edge) * root.drawn(root.lower-position);
         y: root.vertical ? root.choice.thumb-inset + (parent.height - 2 * root.edge) * root.drawn(root.lower-position) : (root.body-height - self.height) / 2;
         width: root.choice.slider-thumb-size; height: self.width; border-radius: min(root.theme.shape.radius-pill, self.width / 2); background: root.handle-brush;
-        if lower.has-focus: FocusOutline { ring: KitThemes.inset-focus(root.theme); radius: parent.border-radius; host-width: parent.width; host-height: parent.height; }
+        if KitInputModality.keyboard && lower.has-focus: FocusOutline { ring: KitThemes.inset-focus(root.theme); radius: parent.border-radius; host-width: parent.width; host-height: parent.height; }
     }
     Rectangle {
         x: root.vertical ? (root.body-width - self.width) / 2 : root.choice.thumb-inset + (parent.width - 2 * root.edge) * root.drawn(root.upper-position);
         y: root.vertical ? root.choice.thumb-inset + (parent.height - 2 * root.edge) * root.drawn(root.upper-position) : (root.body-height - self.height) / 2;
         width: root.choice.slider-thumb-size; height: self.width; border-radius: min(root.theme.shape.radius-pill, self.width / 2); background: root.handle-brush;
-        if upper.has-focus: FocusOutline { ring: KitThemes.inset-focus(root.theme); radius: parent.border-radius; host-width: parent.width; host-height: parent.height; }
+        if KitInputModality.keyboard && upper.has-focus: FocusOutline { ring: KitThemes.inset-focus(root.theme); radius: parent.border-radius; host-width: parent.width; host-height: parent.height; }
     }
     pointer := TouchArea {
         enabled: root.access == FieldAccess.editable && (!root.service-ready || root.spec-valid) && !KitModalContext.inert(root.modal-layer);
@@ -2119,6 +2216,7 @@ export component KitRangeSlider inherits Rectangle {
                     root.active-thumb = position < root.lower-position || root.upper-position == 1
                         ? RangeThumb.lower : RangeThumb.upper;
                 }
+                KitInputModality.note-pointer();
                 if (root.active-thumb == RangeThumb.lower) { lower.focus(); } else { upper.focus(); }
                 root.gesture-active = true; root.snapshot = root.value; root.gesture-started(root.active-thumb); root.update-position();
             }
@@ -2215,7 +2313,7 @@ export component KitRating inherits Rectangle {
             border-width: root.theme.shape.border-width; border-color: root.theme.border-subtle;
             preferred-height: preview.preferred-height;
             preview := HorizontalLayout {
-                padding: parent.recipe.group-padding; spacing: parent.recipe.group-padding;
+                padding: parent.recipe.group-padding; spacing: parent.recipe.segment-gap;
                 for index in (root.scale > 0 && root.scale <= 65535 ? root.scale : 0): SegmentedOption { modal-layer: root.modal-layer;
                     theme: root.theme; control-size: root.control-size; access: root.access;
                     accessible-item-index: index; accessible-item-count: root.scale;

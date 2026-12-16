@@ -27,22 +27,34 @@ mod collapse_group;
 mod column_widths;
 mod context_menu;
 mod day_periods;
+mod dialog_adaptive_row;
 mod dialog_composition;
 mod dialog_high_level;
 mod direction;
+mod display_tones;
+mod display_variants;
 mod document_guards;
 mod dropdown_collision;
 mod file_constraints;
 mod focus_target;
+mod focus_visibility;
 mod foundation_render;
 mod foundations;
+mod intrinsic_choice;
 mod journeys;
 mod keyboard_scope;
 mod localized_labels;
+mod log_tab_order;
 mod modal_context;
+mod modal_select;
 mod multi_popup;
 mod notification_center;
 mod option_items;
+mod fragment_window {
+    include!(concat!(env!("OUT_DIR"), "/fragment-editor.rs"));
+}
+use fragment_window::Example as FragmentFixture;
+mod fragments;
 mod popover;
 mod preview;
 mod scroll_keys;
@@ -50,6 +62,8 @@ mod select_search;
 mod selection_names;
 mod selection_search_session;
 mod selection_service;
+mod shortcut_field;
+mod slider_focus;
 mod slider_recovery;
 mod table_actions;
 mod table_cells;
@@ -923,6 +937,7 @@ mod slider_marks;
 
 mod choice_description;
 mod choice_validity;
+mod wrap_switch;
 
 mod menu_active_focus;
 
@@ -955,5 +970,13 @@ fn settle_scroll(window: &impl slint::ComponentHandle) {
     }
     slint::platform::update_timers_and_animations();
 }
+mod chat_bubble_content;
+mod content_sizing;
+mod layout_fill;
+mod long_lists;
+mod pager_and_meter;
 mod reduced_motion;
+mod scroll_click;
 mod scroll_transactions;
+mod text_flow_appearance;
+mod waveform;

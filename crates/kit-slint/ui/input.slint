@@ -290,6 +290,11 @@ export component KitTextField inherits KitField {
     in property <string> error;
     in property <string> placeholder;
     in property <FieldDecoration> decoration: FieldDecoration.boxed;
+    // Explicit resting fill, edge and leading icon ink; `transparent` defers to the theme.
+    in property <color> field-fill: transparent;
+    in property <color> field-border: transparent;
+    in property <color> leading-icon-ink: transparent;
+    in property <length> leading-icon-size: root.icon.size;
     in property <int> underline-segments: 1;
     in property <int> group-size;
     in property <string> text-font-family: root.theme.typography.family;
@@ -310,9 +315,15 @@ export component KitTextField inherits KitField {
     in property <length> corner-radius: root.recipe.radius;
     in property <length> padding-inline: root.recipe.padding-inline;
     in property <length> padding-block: root.recipe.padding-block;
+    // The space above the editor; `padding-block` stays below it.
+    in property <length> padding-block-start: root.padding-block;
     in property <length> text-size: root.recipe.font-size;
     in property <string> prefix;
     in property <string> suffix;
+    // The space between the editor and the icons, affixes and actions beside it.
+    in property <length> affix-gap: KitMetrics.inline-gap(root.theme);
+    // The ink of the prefix and the suffix.
+    in property <color> affix-ink: root.theme.text-secondary;
     in-out property <string> text;
     in property <bool> show-character-count;
     in property <int> character-count: KitFormValidation.ready ? KitFormValidation.grapheme-count(root.text) : 0;
@@ -339,7 +350,20 @@ export component KitTextField inherits KitField {
     callback commit-requested(string);
     callback cancelled();
     callback focus-observed(bool);
-    public function take-focus() { if (root.access != FieldAccess.disabled) { if (root.menu-opened) { text-menu.close(); } editor.focus(); } }
+    // Whether Tab reaches the field. A field outside the Tab order, such as one of
+    // many read-only log lines, still takes focus from the pointer and from
+    // take-focus(): its editor only accepts focus while pointed at or already focused.
+    in property <bool> tab-stop: true;
+    private property <bool> focus-requested;
+    private property <bool> reachable: root.tab-stop || context-area.has-hover || root.has-focus || root.focus-requested;
+    public function take-focus() {
+        if (root.access != FieldAccess.disabled) {
+            if (root.menu-opened) { text-menu.close(); }
+            root.focus-requested = true;
+            editor.focus();
+            root.focus-requested = false;
+        }
+    }
     public function select-all() { editor.select-all(); }
     public function copy-selection() { if (!root.hidden-password) { editor.copy(); } }
     public function cut-selection() { if (root.access == FieldAccess.editable && root.mask-ready && !root.hidden-password) { editor.cut(); } }
@@ -355,6 +379,7 @@ export component KitTextField inherits KitField {
             }
         }
     }
+    protected pure function has-preedit() -> bool { return editor.preedit-text != ""; }
     public function blur() { text-menu.close(); editor.clear-focus(); }
     public function set-selection(anchor: int, cursor: int) { editor.set-selection-offsets(anchor, cursor); }
     public function insert-at-cursor(text: string) { if (root.access == FieldAccess.editable && KitFieldService.ready && editor.preedit-text == "" && root.insertion-allowed(text)) { root.take-focus(); KitFieldService.edit-selection(text); } }
@@ -443,7 +468,7 @@ export component KitTextField inherits KitField {
     private property <bool> multiline: root.line-mode == TextLineMode.multiline;
     private property <bool> clear-visible: !root.multiline && root.clearable && root.text != "";
     private property <bool> reveal-visible: !root.multiline && root.purpose == TextPurpose.password && root.reveal-toggle == SecretToggleVisibility.shown;
-    private property <length> editor-height: root.multiline ? Math.max(root.line-height * Math.max(1, root.min-lines), root.resize-policy == ResizePolicy.auto-grow ? Math.min(measure.preferred-height, root.line-height * Math.max(root.min-lines, root.max-lines)) : 0px) : Math.max(root.line-height, KitMetrics.control-height(root.theme, root.control-size) - 2 * root.padding-block);
+    private property <length> editor-height: root.multiline ? Math.max(root.line-height * Math.max(1, root.min-lines), root.resize-policy == ResizePolicy.auto-grow ? Math.min(measure.preferred-height, root.line-height * Math.max(root.min-lines, root.max-lines)) : 0px) : Math.max(root.line-height, KitMetrics.control-height(root.theme, root.control-size) - root.padding-block-start - root.padding-block);
     if root.label != "": KitFieldLabel {
         theme: root.theme; text: root.label; access: root.access; required: root.required; show-required-indicator: root.show-required-indicator; required-label: root.required-label;
         focus-requested => { root.take-focus(); }
@@ -452,9 +477,10 @@ export component KitTextField inherits KitField {
         theme: root.theme; control-size: root.control-size; access: root.access; validation: root.effective-validation;
         focused: root.has-focus;
         decoration: root.decoration; underline-segments: root.underline-segments; group-size: root.group-size;
+        field-fill: root.field-fill; field-border: root.field-border;
         cell-trailing-space: root.decoration == FieldDecoration.cells ? root.text-inset + 2px : 0px;
-        corner-radius: root.corner-radius; padding-inline: root.padding-inline; padding-block: root.padding-block;
-        preferred-height: Math.max(root.editor-height, editor-row.preferred-height) + 2 * root.padding-block;
+        corner-radius: root.corner-radius; padding-inline: root.padding-inline; padding-block: root.padding-block; padding-block-start: root.padding-block-start;
+        preferred-height: Math.max(root.editor-height, editor-row.preferred-height) + root.padding-block-start + root.padding-block;
         max-height: self.preferred-height;
         checks := FormConstraintState {
             kind: root.input-kind; twelve-hour: root.validation-twelve-hour; date-entry: root.validation-date-entry; number-format: root.number-format; access: root.access; required: root.required; multiple: root.multiple;
@@ -473,7 +499,7 @@ export component KitTextField inherits KitField {
         // Behind the editor and action: the visual padding is part of the
         // field's focus target without intercepting native caret/selection.
         TouchArea {
-            x: -surface.padding-inline; y: -surface.padding-block;
+            x: -surface.padding-inline; y: -surface.padding-block-start;
             width: surface.width; height: surface.height;
             enabled: root.access != FieldAccess.disabled;
             pointer-event(event) => {
@@ -484,25 +510,28 @@ export component KitTextField inherits KitField {
             spacing: KitMetrics.inline-gap(root.theme);
             native-row := HorizontalLayout {
                 horizontal-stretch: 1;
-                spacing: KitMetrics.inline-gap(root.theme);
-                if root.leading-icon.stroke != "" || root.leading-icon.fill != "": KitIcon { layout-order: 0; theme: root.theme; control-size: root.control-size; glyph: root.leading-icon; ink: root.recipe.foreground; cross-axis-self-alignment: center; }
+                spacing: root.affix-gap;
+                if root.leading-icon.stroke != "" || root.leading-icon.fill != "": KitIcon { layout-order: 0; theme: root.theme; control-size: root.control-size; width: root.leading-icon-size; height: root.leading-icon-size; glyph: root.leading-icon; ink: root.leading-icon-ink != transparent ? root.leading-icon-ink : root.recipe.foreground; cross-axis-self-alignment: center; }
                 if root.prefix != "": Text {
                     layout-order: root.flow-sign; horizontal-alignment: root.theme.direction == ChoiceFlow.right-to-left ? right : left;
-                    text: root.prefix; color: root.theme.text-secondary;
+                    text: root.prefix; color: root.affix-ink;
                     font-family: root.theme.typography.family; font-size: root.text-size;
                     vertical-alignment: center; horizontal-stretch: 0;
                 }
                 context-area := TouchArea {
                     layout-order: 2 * root.flow-sign;
-                    enabled: root.context-menu == TextContextMenu.standard && root.access != FieldAccess.disabled;
+                    enabled: (root.context-menu == TextContextMenu.standard || !root.tab-stop) && root.access != FieldAccess.disabled;
                     horizontal-stretch: 1;
                     // Bound intrinsic measurement independently of child viewport
                     // geometry, then let the native hit area fill the complete row.
+                    // A single-line editor shrinks with its field; its native
+                    // content must not widen a narrow one.
+                    min-width: root.multiline ? self.preferred-width : 0px;
                     min-height: root.editor-height;
                     preferred-height: root.editor-height;
                     mouse-cursor: MouseCursor.text;
                     pointer-event(event) => {
-                        if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right) { root.open-text-menu({x: self.mouse-x, y: self.mouse-y}); }
+                        if (event.kind == PointerEventKind.down && event.button == PointerEventButton.right && root.context-menu == TextContextMenu.standard) { root.open-text-menu({x: self.mouse-x, y: self.mouse-y}); }
                     }
                     // Opt-in wheel stepping on the focused editor only; an unfocused
                     // field leaves the wheel to the surrounding scroll view.
@@ -542,7 +571,7 @@ export component KitTextField inherits KitField {
                             // Letter spacing includes an advance after the final
                             // glyph. Reserve that advance for elision; the viewport
                             // still clips the ink to the field's visible bounds.
-                            x: root.text-inset; width: Math.max(0px,viewport.width - root.text-inset + root.text-letter-spacing); height: root.multiline ? self.preferred-height : viewport.height;
+                            x: root.text-inset; y: 0px; width: Math.max(0px,viewport.width - root.text-inset + root.text-letter-spacing); height: root.multiline ? self.preferred-height : viewport.height;
                             letter-spacing: root.text-letter-spacing; horizontal-alignment: root.effective-text-alignment;
                             text: root.placeholder;
                             color: root.recipe.placeholder;
@@ -563,7 +592,7 @@ export component KitTextField inherits KitField {
                             width: root.multiline ? viewport.width : root.decoration == FieldDecoration.cells ? Math.max(0px, viewport.width - root.text-inset - 2px) : Math.max(Math.max(0px,viewport.width - root.text-inset), self.preferred-width + 2px);
                             height: viewport.content-height;
                             text <=> root.text;
-                            enabled: root.access != FieldAccess.disabled && !KitModalContext.inert(root.modal-layer);
+                            enabled: root.access != FieldAccess.disabled && !KitModalContext.inert(root.modal-layer) && root.reachable;
                             read-only: root.access == FieldAccess.read-only || !root.mask-ready || ((root.length-policy == TextLengthPolicy.limit || root.edit-filter.kind != TextFilterKind.unfiltered) && !root.length-limit-ready);
                             single-line: !root.multiline;
                             wrap: root.multiline ? word-wrap : no-wrap;
@@ -697,7 +726,7 @@ export component KitTextField inherits KitField {
                 if root.trailing-icon.stroke != "" || root.trailing-icon.fill != "": KitIcon { layout-order: 3 * root.flow-sign; theme: root.theme; control-size: root.control-size; glyph: root.trailing-icon; ink: root.recipe.foreground; cross-axis-self-alignment: center; }
                 if root.suffix != "": Text {
                     layout-order: 4 * root.flow-sign; horizontal-alignment: root.theme.direction == ChoiceFlow.right-to-left ? right : left;
-                    text: root.suffix; color: root.theme.text-secondary;
+                    text: root.suffix; color: root.affix-ink;
                     font-family: root.text-font-family; font-size: root.text-size;
                     vertical-alignment: center; horizontal-stretch: 0;
                 }

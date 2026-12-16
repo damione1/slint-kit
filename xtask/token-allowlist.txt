@@ -12,7 +12,10 @@
 button.slint | 120px | preferred-width: 120px | layout bound: a pressable's default width before its content is measured
 calendar.slint | 448px | preferred-width: 448px | layout bound: the calendar grid's natural width
 calendar.slint | 448px | max-width: Math.max(448px,7 * root.cell-height) | layout bound: the calendar grid's widest natural width
+choice.slint | 120px | max(120px, row.preferred-width + 2 * root.padding-inline) | layout bound: a captioned intrinsic choice control is at least the pressable default width
+choice.slint | 120px | : 120px; | layout bound: a filling choice control keeps its pressable's default width
 choice.slint | 280px | preferred-width: 280px | layout bound: natural width of radio, segmented, toggle and rating groups
+choice.slint | 280px | root.hug-width : 280px | layout bound: natural width of a filling segmented group
 choice.slint | 220px | preferred-width: 220px * root.theme.text-scale | layout bound: read-only chip list width
 choice.slint | 220px | max-width: 220px * root.theme.text-scale | layout bound: read-only chip list width
 choice.slint | 120px | travel-minimum: 120px | layout bound: slider minimum travel, horizontal or vertical
@@ -90,7 +93,7 @@ color.slint | #111827 | #111827, | application data: default picker palette
 color.slint | #ffffff | #ffffff] | application data: default picker palette
 
 # Arithmetic guards and text slack.
-choice.slint | 1px | max(1px,root.width | guard: a measuring width never reaches zero
+choice.slint | 1px | max(1px,root.measured-width | guard: a measuring width never reaches zero
 choice.slint | 1px | max(1px, root.width - 2 * root.edge) | guard: no division by a zero-width track
 choice.slint | 1px | max(1px, root.height - 2 * root.edge) | guard: no division by a zero-height vertical track
 input.slint | 2px | formatted-measure.preferred-width) + 2px + root.text-inset) | text slack: room for the caret after the last glyph
@@ -106,3 +109,9 @@ input.slint | 2px | root.decoration == FieldDecoration.cells ? 2px : 0px | nativ
 input.slint | 2px | root.preferred-cell-width - root.text-cell-width) / 2) + 2px | native text slack: intrinsic cell width includes the existing final-caret reveal margin
 datetime.slint | 400ms | interval: root.repeating ? 80ms : 400ms | behaviour: delay before a held time segment button starts repeating
 datetime.slint | 80ms | interval: root.repeating ? 80ms : 400ms | behaviour: repeat period of a held time segment button
+display.slint | 1px | (root.width - self.stroke-size) / 1px | arithmetic guard: unit conversion for the dashed edge's path coordinates
+display.slint | 1px | (root.height - self.stroke-size) / 1px | arithmetic guard: unit conversion for the dashed edge's path coordinates
+display.slint | 1px | (root.corner-radius - self.stroke-size / 2) / 1px | arithmetic guard: unit conversion for the dashed edge's path coordinates
+display.slint | 4px | stroke-dash-array: [4px, 4px] | intrinsic geometry: Slint accepts only literal dash lengths
+audio.slint | 33ms | interval: 33ms | behaviour: level waveform tick period, about 30 frames a second
+audio.slint | 1px | max(1px, root.width) | arithmetic guard: avoids a division by zero for an unlaid seek strip

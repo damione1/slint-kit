@@ -1,0 +1,48 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import { KitTheme, KitThemes, KitModalContext, KitLevelWaveform, KitWaveformSeek } from "@kit";
+
+export component WaveformFixture inherits Window {
+    preferred-width: 480px; preferred-height: 120px;
+    in property <KitTheme> theme: KitThemes.light;
+    in property <float> level: 0.5;
+    in property <bool> running: true;
+    in property <int> bar-count: 52;
+    out property <float> shown-level: waveform.shown-level;
+    out property <length> waveform-width: waveform.width;
+    out property <length> waveform-height: waveform.height;
+    VerticalLayout {
+        padding: 16px; alignment: start;
+        waveform := KitLevelWaveform {
+            theme: root.theme; level: root.level; running: root.running; bar-count: root.bar-count;
+        }
+    }
+}
+
+export component SeekFixture inherits Window {
+    preferred-width: 400px; preferred-height: 120px;
+    in property <KitTheme> theme: KitThemes.light;
+    in property <float> progress: 0.25;
+    in property <int> bars: 100;
+    in property <bool> disabled;
+    in property <bool> drag-seeking: true;
+    in property <int> modal-layer;
+    out property <float> shown-progress: seek.shown-progress;
+    out property <bool> dragging: seek.dragging;
+    out property <bool> has-focus: seek.has-focus;
+    out property <length> seek-height: seek.height;
+    callback seek-requested(float);
+    callback seek-preview(float);
+    public function open-modal() { KitModalContext.enter(7); }
+    public function close-modal() { KitModalContext.leave(7); }
+    VerticalLayout {
+        padding: 0px; alignment: start;
+        seek := KitWaveformSeek {
+            theme: root.theme; progress: root.progress; bars: root.bars; disabled: root.disabled;
+            drag-seeking: root.drag-seeking; modal-layer: root.modal-layer;
+            commands: "M0 0.2h0.7v0.6h-0.7z";
+            position-label: "0:10"; accessible-name: "Playback position";
+            seek-requested(fraction) => { root.seek-requested(fraction); }
+            seek-preview(fraction) => { root.seek-preview(fraction); }
+        }
+    }
+}

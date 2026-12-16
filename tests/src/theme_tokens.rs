@@ -66,12 +66,17 @@ fn density(tokens: &mut Vec<(String, Token)>, name: &str, value: KitControlDensi
     let KitControlDensity {
         height,
         padding_inline,
+        field_padding_inline,
         padding_block,
     } = value;
     tokens.push((format!("spacing.{name}.height"), Token::Length(height)));
     tokens.push((
         format!("spacing.{name}.padding-inline"),
         Token::Length(padding_inline),
+    ));
+    tokens.push((
+        format!("spacing.{name}.field-padding-inline"),
+        Token::Length(field_padding_inline),
     ));
     tokens.push((
         format!("spacing.{name}.padding-block"),
@@ -123,6 +128,17 @@ fn tokens(theme: KitTheme) -> Vec<(String, Token)> {
         control_border,
         choice_fill,
         on_choice_fill,
+        choice_thumb,
+        field_background,
+        accent_ink,
+        field_border,
+        select_fill,
+        select_border,
+        switch_thumb_on,
+        progress_track,
+        keycap_fill,
+        keycap_border,
+        keycap_ink,
         hover,
         pressed,
         disabled_fill,
@@ -139,6 +155,8 @@ fn tokens(theme: KitTheme) -> Vec<(String, Token)> {
         reduced_motion,
         text_scale,
         direction: _,
+        disabled_style: _,
+        button_content: _,
     } = theme;
     let mut tokens: Vec<(String, Token)> = [
         ("canvas", canvas),
@@ -181,6 +199,17 @@ fn tokens(theme: KitTheme) -> Vec<(String, Token)> {
         ("control-border", control_border),
         ("choice-fill", choice_fill),
         ("on-choice-fill", on_choice_fill),
+        ("choice-thumb", choice_thumb),
+        ("field-background", field_background),
+        ("accent-ink", accent_ink),
+        ("field-border", field_border),
+        ("select-fill", select_fill),
+        ("select-border", select_border),
+        ("switch-thumb-on", switch_thumb_on),
+        ("progress-track", progress_track),
+        ("keycap-fill", keycap_fill),
+        ("keycap-border", keycap_border),
+        ("keycap-ink", keycap_ink),
         ("hover", hover),
         ("pressed", pressed),
         ("disabled-fill", disabled_fill),
@@ -198,6 +227,10 @@ fn tokens(theme: KitTheme) -> Vec<(String, Token)> {
         choice_compact,
         choice_medium,
         choice_comfortable,
+        switch_width,
+        switch_height,
+        switch_thumb,
+        switch_inset,
         scroll_thickness,
         scroll_thumb,
         scroll_active_thumb,
@@ -210,12 +243,15 @@ fn tokens(theme: KitTheme) -> Vec<(String, Token)> {
         busy_mark,
         avatar_size,
         avatar_compact,
+        avatar_small,
         avatar_large,
         avatar_initials_ratio,
         step_marker_minimum,
         step_marker_scaled,
         drop_zone_minimum,
         drop_zone_scaled,
+        progress_thickness,
+        badge_padding_inline,
         color_wheel_minimum,
         color_wheel_diameter,
         color_wheel_indicator_size,
@@ -228,6 +264,10 @@ fn tokens(theme: KitTheme) -> Vec<(String, Token)> {
         ("geometry.choice-compact", choice_compact),
         ("geometry.choice-medium", choice_medium),
         ("geometry.choice-comfortable", choice_comfortable),
+        ("geometry.switch-width", switch_width),
+        ("geometry.switch-height", switch_height),
+        ("geometry.switch-thumb", switch_thumb),
+        ("geometry.switch-inset", switch_inset),
         ("geometry.scroll-thickness", scroll_thickness),
         ("geometry.scroll-thumb", scroll_thumb),
         ("geometry.scroll-active-thumb", scroll_active_thumb),
@@ -240,11 +280,14 @@ fn tokens(theme: KitTheme) -> Vec<(String, Token)> {
         ("geometry.busy-mark", busy_mark),
         ("geometry.avatar-size", avatar_size),
         ("geometry.avatar-compact", avatar_compact),
+        ("geometry.avatar-small", avatar_small),
         ("geometry.avatar-large", avatar_large),
         ("geometry.step-marker-minimum", step_marker_minimum),
         ("geometry.step-marker-scaled", step_marker_scaled),
         ("geometry.drop-zone-minimum", drop_zone_minimum),
         ("geometry.drop-zone-scaled", drop_zone_scaled),
+        ("geometry.progress-thickness", progress_thickness),
+        ("geometry.badge-padding-inline", badge_padding_inline),
         ("geometry.color-wheel-minimum", color_wheel_minimum),
         ("geometry.color-wheel-diameter", color_wheel_diameter),
         (
@@ -271,12 +314,16 @@ fn tokens(theme: KitTheme) -> Vec<(String, Token)> {
         border_width,
         border_width_strong,
         icon_stroke,
+        radius_badge,
+        radius_keycap,
     } = shape;
     for (name, value) in [
         ("shape.radius-control", radius_control),
         ("shape.radius-container", radius_container),
         ("shape.radius-overlay", radius_overlay),
         ("shape.radius-pill", radius_pill),
+        ("shape.radius-badge", radius_badge),
+        ("shape.radius-keycap", radius_keycap),
         ("shape.border-width", border_width),
         ("shape.border-width-strong", border_width_strong),
     ] {
@@ -339,6 +386,9 @@ fn tokens(theme: KitTheme) -> Vec<(String, Token)> {
         size_title,
         size_display,
         line_height_control,
+        weight_select,
+        weight_keycap,
+        tracking_overline,
     } = typography;
     tokens.push(("typography.family".into(), Token::Text(family)));
     tokens.push((
@@ -350,6 +400,8 @@ fn tokens(theme: KitTheme) -> Vec<(String, Token)> {
         ("typography.weight-medium", weight_medium),
         ("typography.weight-semibold", weight_semibold),
         ("typography.weight-bold", weight_bold),
+        ("typography.weight-select", weight_select),
+        ("typography.weight-keycap", weight_keycap),
     ] {
         tokens.push((name.to_owned(), Token::Weight(weight)));
     }
@@ -371,6 +423,10 @@ fn tokens(theme: KitTheme) -> Vec<(String, Token)> {
         medium,
         comfortable,
     } = spacing;
+    tokens.push((
+        "typography.tracking-overline".into(),
+        Token::Float(tracking_overline),
+    ));
     tokens.push(("spacing.unit".into(), Token::Length(unit)));
     density(&mut tokens, "compact", compact);
     density(&mut tokens, "medium", medium);
@@ -666,7 +722,10 @@ fn recipes_reproduce_the_default_geometry() {
                 | ButtonIntent::Success
                 | ButtonIntent::Warning
                 | ButtonIntent::Information => true,
-                ButtonIntent::Outline | ButtonIntent::Quiet | ButtonIntent::Link => false,
+                ButtonIntent::Outline
+                | ButtonIntent::Quiet
+                | ButtonIntent::DestructiveSoft
+                | ButtonIntent::Link => false,
             };
             assert_eq!(
                 recipe.elevation,
@@ -680,6 +739,11 @@ fn recipes_reproduce_the_default_geometry() {
             let (border_width, hover, pressed) = match intent {
                 ButtonIntent::Primary => (0., theme.accent_hover, theme.accent_pressed),
                 ButtonIntent::Destructive => (0., theme.danger_hover, theme.danger_pressed),
+                ButtonIntent::DestructiveSoft => (
+                    0.,
+                    theme.danger.mix(&theme.danger_subtle, 0.08),
+                    theme.danger.mix(&theme.danger_subtle, 0.15),
+                ),
                 ButtonIntent::Success => (0., theme.success_hover, theme.success_pressed),
                 ButtonIntent::Warning => (0., theme.warning_hover, theme.warning_pressed),
                 ButtonIntent::Information => {
@@ -1052,11 +1116,12 @@ fn field_and_trigger_recipes_render_read_only_and_hover() {
 
         let choice = window.invoke_choice(theme.clone(), ControlSize::Medium);
         assert_eq!((choice.check_size, choice.mixed_width), (14., 12.));
-        // The group nests its options' control radius inside its padding.
+        // The group shares the control radius and spaces its options by half a unit.
         assert_eq!(
             (choice.group_radius, choice.group_padding, choice.group_gap),
-            (theme.shape.radius_control + 3., 3., 6.)
+            (theme.shape.radius_control, 3., 6.)
         );
+        assert_eq!(choice.segment_gap, 2.);
     }
 }
 
@@ -1412,7 +1477,10 @@ fn default_themes_use_tailwind_role_radii_density_and_shadows() {
                 | ButtonIntent::Success
                 | ButtonIntent::Warning
                 | ButtonIntent::Information => true,
-                ButtonIntent::Outline | ButtonIntent::Quiet | ButtonIntent::Link => false,
+                ButtonIntent::Outline
+                | ButtonIntent::Quiet
+                | ButtonIntent::DestructiveSoft
+                | ButtonIntent::Link => false,
             };
             if lifted {
                 assert_eq!(recipe.elevation, ElevationLevel::Xs, "{intent:?}");
@@ -1875,6 +1943,7 @@ fn secondary_buttons_read_the_control_tokens_and_other_intents_ignore_them() {
                 | ButtonIntent::Outline
                 | ButtonIntent::Quiet
                 | ButtonIntent::Destructive
+                | ButtonIntent::DestructiveSoft
                 | ButtonIntent::Success
                 | ButtonIntent::Warning
                 | ButtonIntent::Information

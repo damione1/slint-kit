@@ -1,0 +1,21 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+import { InterFont } from "@kit-fonts/inter.slint";
+import { KitButton, KitCard, KitLevelWaveform, KitTheme, KitThemeContext, ButtonIntent } from "@kit";
+export component App inherits Window {
+    default-font-family: InterFont.family;
+    title: "Level waveform";
+    preferred-width: 480px; preferred-height: 280px;
+    max-width: 100000px; max-height: 100000px;
+    in-out property <KitTheme> theme: KitThemeContext.current;
+    in-out property <bool> recording;
+    background: root.theme.canvas;
+
+    VerticalLayout { padding: 24px; spacing: 20px; alignment: start;
+        Text { text: "Voice note"; color: root.theme.text-primary; font-size: 22px * root.theme.text-scale; font-weight: 600; wrap: word-wrap; }
+        Text { text: "The strip follows the input level while recording."; color: root.theme.text-secondary; wrap: word-wrap; }
+        KitCard { theme: root.theme;
+            KitLevelWaveform { theme: root.theme; level: 0.55; running: root.recording; }
+            KitButton { theme: root.theme; intent: root.recording ? ButtonIntent.destructive : ButtonIntent.primary; text: root.recording ? "Stop" : "Record"; activated => { root.recording = !root.recording; } }
+        }
+    }
+}
