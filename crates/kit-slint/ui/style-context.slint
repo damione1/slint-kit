@@ -82,15 +82,17 @@ export global KitStyles {
 }
 
 // The styles the kit components draw from. Each property follows the tokens of
-// `KitThemeContext.current` until one of its fields is assigned; from then on it
-// keeps its value until `reset()`. An application that overrides styles
-// therefore changes its theme in one synchronous function: `use-theme`, then
-// its overrides again. A `changed` handler runs later and can leave one frame
+// `KitThemeContext.current` until one of its fields is assigned, or `reset()` or
+// `use-theme` is called; from then on it holds values, and a later change of
+// `KitThemeContext.current` alone no longer reaches it. An application that
+// overrides styles therefore changes its theme, every time, in one synchronous
+// function: `use-theme`, then its overrides again. A `changed` handler runs later and can leave one frame
 // drawn with the new tokens and the previous styles.
 export global KitStyleContext {
     in-out property <KitAlertStyles> alert: KitStyles.alert-styles(KitThemeContext.current);
     in-out property <KitToastStyle> toast: KitStyles.toast-style(KitThemeContext.current);
     // Recomputes every style from the current tokens and drops the overrides.
+    // The styles hold the result: they do not follow the tokens again.
     public function reset() {
         root.alert = KitStyles.alert-styles(KitThemeContext.current);
         root.toast = KitStyles.toast-style(KitThemeContext.current);
