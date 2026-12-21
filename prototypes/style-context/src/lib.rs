@@ -350,53 +350,6 @@ fn following_the_tokens_reapplies_without_a_loop() {
 
 // Fallback: a `pure callback` of a library global, assigned from Rust.
 #[test]
-fn fallback_a_style_function_assigned_from_rust() {
-    let (app, _) = start();
-    let default = default_radius(&app);
-    assert_eq!(
-        app.get_hook_radius(),
-        default,
-        "the kit handler is the default"
-    );
-
-    let weak = app.as_weak();
-    let radius = Rc::new(std::cell::Cell::new(12.));
-    let shared = radius.clone();
-    app.global::<KitStyleHooks>().on_alert_styles(move |theme| {
-        let mut styles = weak
-            .unwrap()
-            .global::<KitStyles>()
-            .invoke_alert_styles(theme);
-        styles.base.r#box.radius = shared.get();
-        styles
-    });
-    assert_eq!(
-        app.get_hook_radius(),
-        12.,
-        "assigning the handler re-evaluates the binding"
-    );
-    let theme = app.global::<KitThemeContext>();
-    let mut tokens = theme.get_current();
-    tokens.typography.family = "Proto Sans".into();
-    theme.set_current(tokens);
-    // Follows the tokens with no reset and keeps the override.
-    assert_eq!(app.get_hook_family(), "Proto Sans");
-    assert_eq!(app.get_hook_radius(), 12.);
-    radius.set(16.);
-    assert_eq!(
-        app.get_hook_radius(),
-        12.,
-        "stale: Rust state is not a dependency"
-    );
-    let mut tokens = theme.get_current();
-    tokens.text_scale += 0.25;
-    theme.set_current(tokens);
-    assert_eq!(app.get_hook_radius(), 16.);
-}
-
-// Added after the kit grew `KitBox.min-height`: the application inherits the
-// kit default through reset() and its own overrides stay in place.
-#[test]
 fn a_field_added_to_a_shared_atom_reaches_the_application_through_reset() {
     let (app, _) = start();
     app.global::<Identity>().invoke_apply();

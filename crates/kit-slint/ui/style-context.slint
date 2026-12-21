@@ -37,33 +37,3 @@ export global KitStyleContext {
         root.alert = KitStyles.alert-styles(KitThemeContext.current);
     }
 }
-
-// Stands for a kit component that draws from the context.
-export component KitStyleProbe inherits Rectangle {
-    out property <length> radius: KitStyleContext.alert.base.box.radius;
-    out property <length> frame-width: KitStyleContext.alert.base.box.border-width;
-    out property <brush> fill: KitStyleContext.alert.base.paint.fill;
-    out property <color> frame: KitStyleContext.alert.base.paint.border;
-    out property <string> family: KitStyleContext.alert.base.title.family;
-    min-height: KitStyleContext.alert.base.box.min-height;
-    background: root.fill;
-    border-radius: root.radius;
-    border-width: root.frame-width;
-    border-color: root.frame;
-}
-
-// Fallback of P0: the application replaces the function instead of mutating data.
-export global KitStyleHooks {
-    pure callback alert-styles(theme: KitTheme) -> KitAlertStyles;
-    alert-styles(theme) => {
-        return KitStyles.alert-styles(theme);
-    }
-}
-
-export component KitStyleHookProbe inherits Rectangle {
-    private property <KitAlertStyles> styles: KitStyleHooks.alert-styles(KitThemeContext.current);
-    out property <length> radius: root.styles.base.box.radius;
-    out property <string> family: root.styles.base.title.family;
-    background: root.styles.base.paint.fill;
-    border-radius: root.radius;
-}

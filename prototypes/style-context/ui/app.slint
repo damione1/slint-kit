@@ -1,9 +1,23 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // A consumer application of the style context, written against `@kit` only.
-import { KitStyleContext, KitStyleHooks, KitStyleHookProbe, KitStyles, KitStyleProbe, KitTheme, KitThemeContext, KitThemes } from "@kit";
+import { KitStyleContext, KitStyles, KitTheme, KitThemeContext, KitThemes } from "@kit";
 
 // Rust reaches the library global through this re-export.
-export { KitStyleContext, KitStyleHooks, KitStyles }
+export { KitStyleContext, KitStyles }
+
+// Draws from the context, as a kit component does.
+component StyleProbe inherits Rectangle {
+    out property <length> radius: KitStyleContext.alert.base.box.radius;
+    out property <length> frame-width: KitStyleContext.alert.base.box.border-width;
+    out property <brush> fill: KitStyleContext.alert.base.paint.fill;
+    out property <color> frame: KitStyleContext.alert.base.paint.border;
+    out property <string> family: KitStyleContext.alert.base.title.family;
+    min-height: KitStyleContext.alert.base.box.min-height;
+    background: root.fill;
+    border-radius: root.radius;
+    border-width: root.frame-width;
+    border-color: root.frame;
+}
 
 // Records every value a binding evaluates, to detect intermediate states.
 export global Recorder {
@@ -64,26 +78,16 @@ export component App inherits Window {
     out property <color> probe-frame: probe.frame;
     out property <string> probe-family: probe.family;
 
-    out property <length> hook-radius: hook-probe.radius;
-    out property <string> hook-family: hook-probe.family;
-
     callback mutate-from-slint();
     mutate-from-slint => {
         KitStyleContext.alert.base.box.radius = 20px;
     }
 
-    probe := KitStyleProbe {
+    probe := StyleProbe {
         x: 10px;
         y: 10px;
         width: 100px;
         height: 60px;
-    }
-
-    hook-probe := KitStyleHookProbe {
-        x: 10px;
-        y: 80px;
-        width: 100px;
-        height: 30px;
     }
 
     // Drawn, so every frame evaluates the recorded binding if it is dirty.
