@@ -260,5 +260,76 @@ class ImageSettlementTests(unittest.TestCase):
         self.assertEqual(pipeline.settle_image(self.path, None), pipeline.CaptureOutcome.NEW)
 
 
+class VisualRegressionTests(unittest.TestCase):
+    def setUp(self):
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.path = Path(temporary.name) / 'scene@2x.png'
+        self.committed = solid_png(4, 2, (10, 20, 30, 255))
+
+    def recapture(self, changed):
+        from PIL import Image
+        image = Image.new('RGBA', (4, 2), (10, 20, 30, 255))
+        for point in changed:
+            image.putpixel(point, (10, 20, 31, 255))
+        stream = io.BytesIO()
+        image.save(stream, format='PNG')
+        self.path.write_bytes(stream.getvalue())
+
+    def verify(self, renderer, native_tolerance):
+        return pipeline.settle_image(self.path, self.committed, pipeline.ReferencePolicy.VERIFY,
+                                     pipeline.pixel_tolerance(renderer, native_tolerance))
+
+    def test_software_capture_fails_on_one_differing_pixel_and_keeps_the_reference(self):
+        self.recapture([(1, 1)])
+        with self.assertRaises(pipeline.ReferenceMismatch) as failure:
+            self.verify(pipeline.Renderer.SOFTWARE, native_tolerance=100)
+        self.assertEqual(failure.exception.differing, 1)
+        self.assertEqual(failure.exception.tolerance, 0)
+        self.assertIn(str(self.path), str(failure.exception))
+        self.assertIn('1 pixels differ', str(failure.exception))
+        self.assertEqual(self.path.read_bytes(), self.committed)
+
+    def test_native_capture_accepts_differences_within_its_threshold(self):
+        self.recapture([(0, 0), (3, 1)])
+        self.assertEqual(self.verify(pipeline.Renderer.FEMTOVG, native_tolerance=2), pipeline.CaptureOutcome.UNCHANGED)
+        self.assertEqual(self.path.read_bytes(), self.committed)
+
+    def test_native_capture_fails_beyond_its_threshold(self):
+        self.recapture([(0, 0), (1, 0), (3, 1)])
+        with self.assertRaises(pipeline.ReferenceMismatch) as failure:
+            self.verify(pipeline.Renderer.FEMTOVG, native_tolerance=2)
+        self.assertEqual((failure.exception.differing, failure.exception.tolerance), (3, 2))
+        self.assertEqual(self.path.read_bytes(), self.committed)
+
+    def test_size_change_always_fails(self):
+        self.path.write_bytes(solid_png(6, 2, (10, 20, 30, 255)))
+        with self.assertRaises(pipeline.ReferenceMismatch) as failure:
+            self.verify(pipeline.Renderer.SKIA, native_tolerance=1000)
+        self.assertIn('size 6x2 differs from reference 4x2', str(failure.exception))
+        self.assertEqual(self.path.read_bytes(), self.committed)
+
+    def test_explicit_update_still_replaces_the_reference(self):
+        self.recapture([(1, 1)])
+        recaptured = self.path.read_bytes()
+        self.assertEqual(pipeline.settle_image(self.path, self.committed, pipeline.ReferencePolicy.REPLACE),
+                         pipeline.CaptureOutcome.UPDATED)
+        self.assertEqual(self.path.read_bytes(), recaptured)
+
+    def test_browser_capture_rejected_by_verify_is_not_recorded(self):
+        task = {'id': 'catalogue:x:en:light:1', 'sceneKey': 'scene', 'key': 'key',
+                'outputs': [self.path, self.path.with_name('scene.png')]}
+        environment = Path(str(self.path) + '.environment.json')
+        environment.write_text(json.dumps({'sceneKey': 'scene', 'key': 'key', 'capturedAt': 'now'}))
+        self.recapture([(1, 1)])
+        manifest = {'entries': {}}
+        with self.assertRaises(pipeline.ReferenceMismatch):
+            pipeline.record_browser_capture(task, manifest, {self.path: self.committed},
+                                            pipeline.ReferencePolicy.VERIFY, native_tolerance=0)
+        self.assertEqual(manifest, {'entries': {}})
+        self.assertFalse(environment.exists())
+        self.assertEqual(self.path.read_bytes(), self.committed)
+
+
 if __name__ == '__main__':
     unittest.main()

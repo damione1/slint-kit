@@ -18,6 +18,7 @@
     "build:inputs": "npm run sync:versions && python3 scripts/doc_inputs.py",
     "capture:plan": "python3 scripts/capture_pipeline.py plan",
     "capture:update": "python3 scripts/capture_pipeline.py update",
+    "capture:verify": "python3 scripts/capture_pipeline.py verify",
     "capture:check": "python3 scripts/capture_pipeline.py check",
     "check:scripts": "python3 -m unittest discover -s scripts -p 'test_*.py' && node --test scripts/test-*.mjs",
     "check:landing": "node scripts/check-landing-browser.mjs",

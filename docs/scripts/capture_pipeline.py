@@ -31,7 +31,35 @@ class ImageOrigin(StrEnum):
 class CaptureOutcome(StrEnum):
     NEW = 'new'              # no committed image existed
     UPDATED = 'updated'      # decoded pixels differ: the new file replaces the old one
-    UNCHANGED = 'unchanged'  # identical RGBA pixels: the committed bytes are kept
+    UNCHANGED = 'unchanged'  # identical RGBA pixels, or within the verified tolerance: the committed bytes are kept
+
+
+class ReferencePolicy(StrEnum):
+    REPLACE = 'replace'  # explicit update: a recapture becomes the new reference
+    VERIFY = 'verify'    # regression check: differing pixels beyond the tolerance fail
+
+
+class Renderer(StrEnum):
+    SOFTWARE = 'software'
+    FEMTOVG = 'femtovg'
+    SKIA = 'skia'
+
+
+def pixel_tolerance(renderer, native_tolerance):
+    """Differing pixels a verified capture may have: the software renderer is deterministic."""
+    match Renderer(renderer):
+        case Renderer.SOFTWARE:
+            return 0
+        case Renderer.FEMTOVG | Renderer.SKIA:
+            return native_tolerance
+
+
+class ReferenceMismatch(Exception):
+    def __init__(self, path, differing, tolerance, sizes=None):
+        self.path, self.differing, self.tolerance, self.sizes = Path(path), differing, tolerance, sizes
+        detail = (f'size {sizes[0][0]}x{sizes[0][1]} differs from reference {sizes[1][0]}x{sizes[1][1]}' if sizes
+                  else f'{differing} pixels differ (tolerance {tolerance})')
+        super().__init__(f'{self.path}: {detail}')
 
 
 class PosterAction(StrEnum):
@@ -90,20 +118,52 @@ def same_pixels(first, second):
         return one.size == two.size and one.tobytes() == two.tobytes()
 
 
-def settle_image(path, committed):
+def differing_pixels(first, second):
+    """Count of pixels whose RGBA values differ, or None when the sizes differ."""
+    import io
+    from PIL import Image, ImageChops
+    with Image.open(io.BytesIO(first)) as one, Image.open(io.BytesIO(second)) as two:
+        one, two = one.convert('RGBA'), two.convert('RGBA')
+        if one.size != two.size:
+            return None
+        red, green, blue, alpha = ImageChops.difference(one, two).split()
+        changed = ImageChops.lighter(ImageChops.lighter(red, green), ImageChops.lighter(blue, alpha))
+        return one.width * one.height - changed.histogram()[0]
+
+
+def image_size(data):
+    import io
+    from PIL import Image
+    with Image.open(io.BytesIO(data)) as image:
+        return image.size
+
+
+def settle_image(path, committed, policy=ReferencePolicy.REPLACE, tolerance=0):
     """Keep the committed bytes of `path` when the file now on disk has identical pixels.
 
     `committed` is the content of the file before the recapture (None if absent).
+    Under `ReferencePolicy.VERIFY`, more than `tolerance` differing pixels restore the
+    committed reference and raise `ReferenceMismatch`.
     """
     if committed is None:
         return CaptureOutcome.NEW
     current = Path(path).read_bytes()
     if current == committed:
         return CaptureOutcome.UNCHANGED
-    if same_pixels(current, committed):
-        write_changed(path, committed)
-        return CaptureOutcome.UNCHANGED
-    return CaptureOutcome.UPDATED
+    match ReferencePolicy(policy):
+        case ReferencePolicy.REPLACE:
+            if same_pixels(current, committed):
+                write_changed(path, committed)
+                return CaptureOutcome.UNCHANGED
+            return CaptureOutcome.UPDATED
+        case ReferencePolicy.VERIFY:
+            differing = differing_pixels(current, committed)
+            write_changed(path, committed)
+            if differing is None:
+                raise ReferenceMismatch(path, None, tolerance, (image_size(current), image_size(committed)))
+            if differing > tolerance:
+                raise ReferenceMismatch(path, differing, tolerance)
+            return CaptureOutcome.UNCHANGED
 
 
 def downscale(source, destination):
@@ -430,10 +490,11 @@ def repair_derivative(task, record):
     return valid_record(task, record)
 
 
-def record_browser_capture(task, manifest, committed=None):
+def record_browser_capture(task, manifest, committed=None, policy=ReferencePolicy.REPLACE, native_tolerance=0):
     """Record a finished browser capture; returns its typed outcome, or None if there is none.
 
-    `committed` maps an output path to its bytes before the recapture.
+    `committed` maps an output path to its bytes before the recapture. A rejected
+    verification raises `ReferenceMismatch` without recording the capture.
     """
     environment_path = Path(str(task['outputs'][0]) + '.environment.json')
     if not environment_path.is_file():
@@ -448,7 +509,12 @@ def record_browser_capture(task, manifest, committed=None):
         return None
     if environment.get('sceneKey') != task['sceneKey'] or environment.get('key') != task['key']:
         return None
-    outcome = settle_image(task['outputs'][0], (committed or {}).get(task['outputs'][0]))
+    try:
+        outcome = settle_image(task['outputs'][0], (committed or {}).get(task['outputs'][0]), policy,
+                               pixel_tolerance(BROWSER_PROFILE['renderer'], native_tolerance))
+    except ReferenceMismatch:
+        environment_path.unlink()
+        raise
     downscale(*task['outputs'])
     outputs = {str(path.relative_to(ROOT)): output_record(path, index == 0) for index, path in enumerate(task['outputs'])}
     from PIL import __version__ as pillow_version
@@ -468,10 +534,24 @@ def record_browser_capture(task, manifest, committed=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['plan', 'update', 'check'])
+    parser.add_argument('action', choices=['plan', 'update', 'verify', 'check'],
+                        help='update replaces references whose pixels differ; verify fails on them instead')
     parser.add_argument('slugs', nargs='*')
     parser.add_argument('--reuse-bundle', action='store_true', help='Require an existing verified WASM bundle; never compile one')
+    parser.add_argument('--native-tolerance', type=int, default=0, metavar='PIXELS',
+                        help='Differing pixels verify accepts for non-software renderers; software captures must match exactly')
     args = parser.parse_args()
+    if args.native_tolerance < 0:
+        parser.error('--native-tolerance must be nonnegative')
+    policy = ReferencePolicy.VERIFY if args.action == 'verify' else ReferencePolicy.REPLACE
+    mismatches = {}
+
+    def record(task):
+        try:
+            return record_browser_capture(task, manifest, committed, policy, args.native_tolerance)
+        except ReferenceMismatch as mismatch:
+            mismatches[mismatch.path] = mismatch
+            return None
     from starter_sources import prepare
     prepare()
     inputs = build_inputs()
@@ -484,12 +564,12 @@ def main():
     manifest = read_manifest()
     # Bytes of the images before any recapture: identical pixels must not rewrite them.
     committed = {path: path.read_bytes() for task in work for path in task['outputs'] if path.is_file()}
-    if args.action == 'update':
+    if args.action in ('update', 'verify'):
         migrate_catalogue(work, manifest)
         reuse_build_only_changes(work, manifest, inputs)
         for task in work:
             if not valid_record(task, manifest['entries'].get(task['id'])):
-                if record_browser_capture(task, manifest, committed) is not None:
+                if record(task) is not None:
                     continue
                 previous = manifest['entries'].get(task['id'])
                 if repair_derivative(task, previous):
@@ -521,11 +601,17 @@ def main():
         plan_path = DOCS / '.generated/browser-capture-plan.json'
         write_json(plan_path, browser_plan)
         process = subprocess.run(['node', str(DOCS / 'scripts/capture-browser.mjs'), str(plan_path)], cwd=ROOT)
-        outcomes = [record_browser_capture(task, manifest, committed) for task in pending]
+        outcomes = [record(task) for task in pending]
         print('Documentation captures: ' + ', '.join(f'{sum(o is kind for o in outcomes)} {kind.value}' for kind in CaptureOutcome),
               flush=True)
         if process.returncode:
             raise SystemExit('Browser capture failed; completed scenes were saved and will be reused')
+    if mismatches:
+        write_json(MANIFEST, manifest)
+        for mismatch in mismatches.values():
+            print(f'  {mismatch}', flush=True)
+        raise SystemExit(f'Visual regression: {len(mismatches)} captures differ from their references; '
+                         'run npm run capture:update to accept them')
     # Imported proofs are also useful to a fresh CI checkout.
     for task in work:
         record = manifest['entries'].get(task['id'])
