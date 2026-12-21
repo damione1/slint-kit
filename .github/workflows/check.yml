@@ -26,6 +26,8 @@ jobs:
     uses: ./.github/workflows/docs-bundle.yml
     secrets: inherit
   windows:
+    # Never filtered by path: the release gate needs a successful windows check
+    # run on every commit of main, and a skipped job is not a success.
     runs-on: windows-2025
     env:
       CARGO_TARGET_DIR: ${{ github.workspace }}/target
@@ -43,13 +45,56 @@ jobs:
         run: cargo test -p slint-kit-cli --locked
       - name: Test build helper path handling
         run: cargo test -p slint-kit-build --locked
-  linux:
-    # Components use the Slint testing backend and software renderer; the
-    # documentation consumers are compiled only. No display server is needed.
+  changes:
+    # Path filters live on jobs, never on the workflow: every commit of main must
+    # get a linux check run, or the release gate refuses its tag. A commit that
+    # only edits the files listed below skips the compiling stages.
     runs-on: ubuntu-24.04
-    # The full Linux check took 58m51s on the previous upgrade; keep room for
-    # edition 1.19 code generation without dropping any validation stages.
-    timeout-minutes: 90
+    timeout-minutes: 5
+    outputs:
+      heavy: ${{ steps.scope.outputs.heavy }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Decide whether the compiling stages are needed
+        id: scope
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          BEFORE: ${{ github.event.before }}
+        run: |
+          # Anything unexpected keeps the full check: an unknown range, a first
+          # push, a rewritten branch or a manual run.
+          heavy=true
+          base=
+          case "$EVENT" in
+            pull_request)
+              # The checkout is the merge commit; its first parent is the base.
+              if git rev-parse --verify --quiet 'HEAD^2^{commit}' > /dev/null; then base=$(git rev-parse 'HEAD^1'); fi ;;
+            push)
+              if [[ "$BEFORE" =~ ^[0-9a-f]{40}$ && ! "$BEFORE" =~ ^0+$ ]] \
+                  && git cat-file -e "$BEFORE^{commit}" 2> /dev/null \
+                  && git merge-base --is-ancestor "$BEFORE" HEAD; then base=$BEFORE; fi ;;
+          esac
+          if [ -n "$base" ] && files=$(git diff --name-only --no-renames "$base" HEAD) && [ -n "$files" ]; then
+            # Text that no stage reads. Everything else, docs/src/assets included,
+            # feeds a build, a test or a capture proof.
+            light='^(CHANGELOG\.md|README\.md|AGENT\.MD|AGENTS\.md|docs/src/[^/]+|docs/src/(_data|_includes|en|fr|examples)/.*)$'
+            if ! grep -qvE "$light" <<< "$files"; then heavy=false; fi
+            printf '%s\n' "$files" | sed -n '1,50p'
+          fi
+          echo "heavy=$heavy" >> "$GITHUB_OUTPUT"
+          echo "Compiling stages needed: $heavy" | tee -a "$GITHUB_STEP_SUMMARY"
+  tests:
+    # Components use the Slint testing backend and software renderer. No display
+    # server is needed. With clippy, these are the stages of
+    # `cargo run -p xtask -- check`, split so that both run on their own runner.
+    needs: changes
+    if: needs.changes.outputs.heavy == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
     env:
       CARGO_BUILD_JOBS: '2'
     steps:
@@ -59,13 +104,142 @@ jobs:
           persist-credentials: false
       - uses: dtolnay/rust-toolchain@1.99.1
         with:
-          components: rustfmt, clippy
-          targets: wasm32-unknown-unknown
+          components: rustfmt
       - uses: Swatinem/rust-cache@v2
         with:
+          # One cache for the three Linux jobs: the repository limit is 10 GB and
+          # this cache alone is close to 4 GB. The key hashes the job-level CARGO_*
+          # variables, so they must stay identical in tests, clippy and docs.
           shared-key: slint-kit-linux
           cache-on-failure: true
           cache-workspace-crates: true
+          save-if: 'true'
+      - name: Install Linux development libraries
+        # xcb and xkbcommon: winit X11 path; fontconfig: Skia and system fonts;
+        # libwayland-dev: rfd (native pickers) links wayland-backend at build
+        # time instead of loading it at run time like the winit backend.
+        run: |
+          sudo timeout 600 apt-get update
+          sudo timeout 600 apt-get install -y --no-install-recommends \
+            libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev libxkbcommon-x11-dev \
+            libfontconfig-dev libwayland-dev python3-pil
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Check generated contracts, icons, tokens and quickstarts
+        run: |
+          cargo run -p xtask --locked -- contracts
+          cargo run -p xtask --locked -- lint-tokens
+          cargo run -p xtask --locked -- check-quickstarts
+      - name: Run the workspace and headless component suite
+        env:
+          # Two concurrent rustc processes on the generated UI crates each pass
+          # 7 GB and exhaust the 16 GB runner (exit 143). Compile one at a time.
+          CARGO_BUILD_JOBS: '1'
+        run: |
+          printf 'Available CPUs: '
+          nproc
+          free -m
+          df -h .
+          kit_report_resources() {
+            date -u '+Resources at %Y-%m-%dT%H:%M:%SZ'
+            awk '/^(MemAvailable|SwapFree):/' /proc/meminfo
+            ps -eo pid,ppid,rss,comm --sort=-rss | sed -n '1,6p'
+          }
+          kit_report_resources
+          (while sleep 30; do kit_report_resources; done) &
+          kit_monitor_pid=$!
+          trap 'kill "$kit_monitor_pid" 2>/dev/null || true; wait "$kit_monitor_pid" 2>/dev/null || true' EXIT
+          set +e
+          cargo test --workspace --locked
+          kit_check_status=$?
+          set -e
+          kit_report_resources || true
+          exit "$kit_check_status"
+  clippy:
+    needs: changes
+    if: needs.changes.outputs.heavy == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CARGO_BUILD_JOBS: '2'
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@1.99.1
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+        with:
+          # One cache for the three Linux jobs: the repository limit is 10 GB and
+          # this cache alone is close to 4 GB. The key hashes the job-level CARGO_*
+          # variables, so they must stay identical in tests, clippy and docs.
+          shared-key: slint-kit-linux
+          cache-on-failure: true
+          cache-workspace-crates: true
+          save-if: 'false'
+      - name: Install Linux development libraries
+        # xcb and xkbcommon: winit X11 path; fontconfig: Skia and system fonts;
+        # libwayland-dev: rfd (native pickers) links wayland-backend at build
+        # time instead of loading it at run time like the winit backend.
+        run: |
+          sudo timeout 600 apt-get update
+          sudo timeout 600 apt-get install -y --no-install-recommends \
+            libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev libxkbcommon-x11-dev \
+            libfontconfig-dev libwayland-dev python3-pil
+      - name: Lint the workspace
+        env:
+          # Same memory limit as the test build: one rustc at a time.
+          CARGO_BUILD_JOBS: '1'
+        run: |
+          printf 'Available CPUs: '
+          nproc
+          free -m
+          df -h .
+          kit_report_resources() {
+            date -u '+Resources at %Y-%m-%dT%H:%M:%SZ'
+            awk '/^(MemAvailable|SwapFree):/' /proc/meminfo
+            ps -eo pid,ppid,rss,comm --sort=-rss | sed -n '1,6p'
+          }
+          kit_report_resources
+          (while sleep 30; do kit_report_resources; done) &
+          kit_monitor_pid=$!
+          trap 'kill "$kit_monitor_pid" 2>/dev/null || true; wait "$kit_monitor_pid" 2>/dev/null || true' EXIT
+          set +e
+          cargo clippy --workspace --all-targets --locked -- -D warnings
+          kit_check_status=$?
+          set -e
+          kit_report_resources || true
+          exit "$kit_check_status"
+  docs:
+    # The documentation consumers are compiled only. The script tests run on every
+    # commit; the compiling stages follow the path filter.
+    needs: changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      CARGO_BUILD_JOBS: '2'
+      HEAVY: ${{ needs.changes.outputs.heavy }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@1.99.1
+        if: env.HEAVY == 'true'
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: Swatinem/rust-cache@v2
+        if: env.HEAVY == 'true'
+        with:
+          # One cache for the three Linux jobs: the repository limit is 10 GB and
+          # this cache alone is close to 4 GB. The key hashes the job-level CARGO_*
+          # variables, so they must stay identical in tests, clippy and docs.
+          shared-key: slint-kit-linux
+          cache-on-failure: true
+          cache-workspace-crates: true
+          save-if: 'false'
       - name: Install Linux development libraries
         # xcb and xkbcommon: winit X11 path; fontconfig: Skia and system fonts;
         # libwayland-dev: rfd (native pickers) links wayland-backend at build
@@ -76,65 +250,95 @@ jobs:
             libxcb-shape0-dev libxcb-xfixes0-dev libxkbcommon-dev libxkbcommon-x11-dev \
             libfontconfig-dev libwayland-dev python3-pil
       - name: Check documentation dependency versions
+        if: env.HEAVY == 'true'
         run: python3 -B docs/scripts/sync-doc-versions.py --check
       - name: Check documentation lockfiles
         # A stale slint-kit version in these locks fails every --locked docs build.
+        if: env.HEAVY == 'true'
         run: |
           for manifest in docs/preview/Cargo.toml docs/workspace-preview/Cargo.toml; do
             cargo metadata --manifest-path "$manifest" --locked --format-version 1 > /dev/null
           done
+      - name: Key the Slint input identities
+        if: env.HEAVY == 'true'
+        # Every file build_inputs() hashes in docs/scripts/doc_inputs.py, plus the two
+        # scripts that prepare its sources. build_inputs() revalidates a restored
+        # manifest against the checkout, so a wider or stale key only costs a recompile.
+        id: inputs-key
+        shell: bash
+        run: |
+          hash=$(git ls-files -s -- Cargo.lock crates/kit-slint/ui crates/kit-slint/build.rs \
+            crates/kit-build/src/lib.rs '*/src/docs.rs' docs/examples 'docs/quickstart/*/ui/*' \
+            docs/content/captures.json docs/content/starters.json \
+            docs/scripts/doc_inputs.py docs/scripts/presentation.py | sha256sum | cut -d' ' -f1)
+          echo "key=doc-inputs-v1-${{ runner.os }}-$hash" >> "$GITHUB_OUTPUT"
+      - name: Restore the Slint input identities
+        id: inputs-cache
+        if: env.HEAVY == 'true'
+        uses: actions/cache/restore@v5
+        with:
+          path: docs/.generated/inputs
+          key: ${{ steps.inputs-key.outputs.key }}
       - name: Check committed captures without recapturing
-        # Stale captures must fail Check on main, never the release tag.
+        # Stale captures must fail Check on main, never the release tag. A pull
+        # request into develop only warns: one kit source change marks every
+        # scene stale, and the captures are refreshed before the release.
+        id: captures
+        if: env.HEAVY == 'true'
+        continue-on-error: ${{ github.event_name == 'pull_request' && github.base_ref == 'develop' }}
         env:
           DOCS_BUILD_MODE: local
         run: python3 docs/scripts/capture_pipeline.py check
-      - name: Check the workspace and headless component suite
-        env:
-          # Two concurrent rustc processes on the generated UI crates each pass
-          # 7 GB and exhaust the 16 GB runner (exit 143). Compile one at a time.
-          CARGO_BUILD_JOBS: '1'
+      - name: Warn about stale captures
+        if: env.HEAVY == 'true' && steps.captures.outcome == 'failure' && steps.captures.conclusion == 'success'
         run: |
-          printf 'Available CPUs: '
-          nproc
-          free -m
-          df -h .
-          ulimit -a
-          for kit_limit in memory.max memory.swap.max; do
-            if [ -r "/sys/fs/cgroup/$kit_limit" ]; then
-              printf '%s: ' "$kit_limit"
-              cat "/sys/fs/cgroup/$kit_limit"
-            fi
-          done
-          kit_report_resources() {
-            date -u '+Resources at %Y-%m-%dT%H:%M:%SZ'
-            awk '/^(MemAvailable|SwapFree):/' /proc/meminfo
-            for kit_metric in memory.current memory.peak memory.events; do
-              if [ -r "/sys/fs/cgroup/$kit_metric" ]; then
-                printf '%s: ' "$kit_metric"
-                cat "/sys/fs/cgroup/$kit_metric"
-              fi
-            done
-            ps -eo pid,ppid,rss,comm --sort=-rss | sed -n '1,8p'
-          }
-          kit_report_resources
-          (while sleep 30; do kit_report_resources; done) &
-          kit_monitor_pid=$!
-          trap 'kill "$kit_monitor_pid" 2>/dev/null || true; wait "$kit_monitor_pid" 2>/dev/null || true' EXIT
-          set +e
-          cargo run -p xtask --locked -- check
-          kit_check_status=$?
-          set -e
-          kit_report_resources || true
-          exit "$kit_check_status"
+          echo '::warning title=Stale documentation captures::The capture check failed and does not block a pull request into develop. Run npm run capture:update before the release: the same check blocks main.'
+          {
+            echo '### Stale documentation captures'
+            echo
+            echo 'The capture check failed. It does not block a pull request into develop, but it blocks main.'
+            echo 'Read the step log, then run npm run capture:update in docs before the release.'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Save the Slint input identities
+        # Never under a tag: only caches saved on a branch are readable by later runs.
+        if: ${{ !cancelled() && steps.inputs-cache.outputs.cache-hit != 'true' && !startsWith(github.ref, 'refs/tags/') && hashFiles('docs/.generated/inputs/manifest.json') != '' && env.HEAVY == 'true' }}
+        uses: actions/cache/save@v5
+        with:
+          path: docs/.generated/inputs
+          key: ${{ steps.inputs-key.outputs.key }}
       - name: Check generated desktop and Web projects
+        if: env.HEAVY == 'true'
         env:
           SLINT_WEB_TARGET_DIR: ${{ github.workspace }}/target/scaffold-web
-        run: python3 docs/scripts/check-scaffolding.py --web
+          # Small crates: four rustc processes fit in the 16 GB runner.
+          CARGO_BUILD_JOBS: '4'
+        run: |
+          (while sleep 10; do awk '/^MemAvailable:/ {print $2}' /proc/meminfo; done > "$RUNNER_TEMP/scaffolding-memory") &
+          kit_monitor_pid=$!
+          trap 'kill "$kit_monitor_pid" 2>/dev/null || true' EXIT
+          set +e
+          python3 docs/scripts/check-scaffolding.py --web
+          kit_check_status=$?
+          set -e
+          sort -n "$RUNNER_TEMP/scaffolding-memory" | awk 'NR == 1 {printf "Lowest available memory: %d MiB\n", $1 / 1024}'
+          exit "$kit_check_status"
       - name: Check component starters against the local kit
+        if: env.HEAVY == 'true'
         env:
           CARGO_TARGET_DIR: ${{ github.workspace }}/target
-        run: python3 docs/scripts/check-starters.py --mode local
+          CARGO_BUILD_JOBS: '4'
+        run: |
+          (while sleep 10; do awk '/^MemAvailable:/ {print $2}' /proc/meminfo; done > "$RUNNER_TEMP/starters-memory") &
+          kit_monitor_pid=$!
+          trap 'kill "$kit_monitor_pid" 2>/dev/null || true' EXIT
+          set +e
+          python3 docs/scripts/check-starters.py --mode local
+          kit_check_status=$?
+          set -e
+          sort -n "$RUNNER_TEMP/starters-memory" | awk 'NR == 1 {printf "Lowest available memory: %d MiB\n", $1 / 1024}'
+          exit "$kit_check_status"
       - name: Check complete documentation applications against the local kit
+        if: env.HEAVY == 'true'
         run: |
           python3 -B -m unittest discover -s docs/scripts -p 'test_complete_consumers.py'
           python3 docs/scripts/check-complete-consumers.py --mode local
@@ -143,7 +347,7 @@ jobs:
           python3 -B -m unittest discover -s .github/scripts -p 'test_*.py'
           python3 -B -m unittest discover -s docs/scripts -p 'test_*.py'
       - name: Record failed documentation input identities
-        if: failure()
+        if: failure() && env.HEAVY == 'true'
         run: |
           python3 - <<'PYTHON'
           import json
@@ -156,7 +360,7 @@ jobs:
           destination.write_text(json.dumps(runtime_inputs(), indent=2, sort_keys=True))
           PYTHON
       - name: Upload failed documentation input identities
-        if: failure()
+        if: failure() && env.HEAVY == 'true'
         uses: actions/upload-artifact@v4
         with:
           name: documentation-input-diagnostics
@@ -167,3 +371,35 @@ jobs:
             docs/.generated/inputs/runtime.json
             docs/.generated/inputs/compiler.log
             docs/.generated/inputs/catalogue--integer-field--en--light.rs
+  linux:
+    # The check run the release gate reads (REQUIRED_CHECKS in
+    # .github/scripts/release.py). It succeeds only when every Linux job did, or
+    # when the path filter skipped the compiling jobs on purpose.
+    needs: [changes, tests, clippy, docs]
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require every Linux job
+        shell: bash
+        env:
+          HEAVY: ${{ needs.changes.outputs.heavy }}
+          CHANGES: ${{ needs.changes.result }}
+          TESTS: ${{ needs.tests.result }}
+          CLIPPY: ${{ needs.clippy.result }}
+          DOCS: ${{ needs.docs.result }}
+        run: |
+          echo "changes=$CHANGES (heavy=$HEAVY) tests=$TESTS clippy=$CLIPPY docs=$DOCS"
+          status=0
+          for result in "$CHANGES" "$DOCS"; do
+            [ "$result" = success ] || status=1
+          done
+          for result in "$TESTS" "$CLIPPY"; do
+            case "$result" in
+              success) ;;
+              skipped) [ "$HEAVY" = false ] || status=1 ;;
+              *) status=1 ;;
+            esac
+          done
+          if [ "$status" -ne 0 ]; then echo '::error::A Linux job failed, was cancelled or did not run'; fi
+          exit "$status"
