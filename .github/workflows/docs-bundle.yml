@@ -65,10 +65,14 @@ jobs:
           node-version: '22'
       - uses: Swatinem/rust-cache@v2
         with:
+          # Shared with the docs-deploy job of release.yml, which only restores it.
+          shared-key: slint-kit-docs
           workspaces: |
             . -> target
             docs/preview -> ../../target/doc-previews
           cache-on-failure: true
+          # A cache saved under a tag is unreadable by every later run.
+          save-if: ${{ !startsWith(github.ref, 'refs/tags/') }}
       - name: Install Linux development libraries
         run: |
           sudo timeout 600 apt-get update
@@ -87,6 +91,24 @@ jobs:
           for name in DOCS_CACHE_BUCKET CLOUDFLARE_ACCOUNT_ID CLOUDFLARE_API_TOKEN; do
             test -n "${!name}" || { echo "::error::$name is missing (repository variable or secret)"; exit 1; }
           done
+      - name: Key the Slint input identities
+        # Every file build_inputs() hashes in docs/scripts/doc_inputs.py, plus the two
+        # scripts that prepare its sources. build_inputs() revalidates a restored
+        # manifest against the checkout, so a wider or stale key only costs a recompile.
+        id: inputs-key
+        shell: bash
+        run: |
+          hash=$(git ls-files -s -- Cargo.lock crates/kit-slint/ui crates/kit-slint/build.rs \
+            crates/kit-build/src/lib.rs '*/src/docs.rs' docs/examples 'docs/quickstart/*/ui/*' \
+            docs/content/captures.json docs/content/starters.json \
+            docs/scripts/doc_inputs.py docs/scripts/presentation.py | sha256sum | cut -d' ' -f1)
+          echo "key=doc-inputs-v1-${{ runner.os }}-$hash" >> "$GITHUB_OUTPUT"
+      - name: Restore the Slint input identities
+        id: inputs-cache
+        uses: actions/cache/restore@v5
+        with:
+          path: docs/.generated/inputs
+          key: ${{ steps.inputs-key.outputs.key }}
       - name: Compute the bundle key
         id: key
         shell: bash
@@ -94,6 +116,13 @@ jobs:
           key=$(python3 docs/scripts/build-web-previews.py --print-key | tail -n 1)
           [[ "$key" =~ ^[0-9a-f]{64}$ ]] || { echo "::error::Invalid bundle key: $key"; exit 1; }
           echo "key=$key" >> "$GITHUB_OUTPUT"
+      - name: Save the Slint input identities
+        # Never under a tag: only caches saved on a branch are readable by later runs.
+        if: ${{ !cancelled() && steps.inputs-cache.outputs.cache-hit != 'true' && !startsWith(github.ref, 'refs/tags/') && hashFiles('docs/.generated/inputs/manifest.json') != '' }}
+        uses: actions/cache/save@v5
+        with:
+          path: docs/.generated/inputs
+          key: ${{ steps.inputs-key.outputs.key }}
       - name: Pull the bundle from R2
         id: pull
         run: python3 docs/scripts/bundle_cache.py pull --key "${{ steps.key.outputs.key }}"
