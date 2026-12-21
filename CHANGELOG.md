@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.10.2
+
+### Fixed
+
+- `slint_kit_build::compile_with_config` dates its `OUT_DIR/kit-app.slint` wrapper like the application's root `.slint` file, as `write_generated` does. A fresh `OUT_DIR` no longer makes the next cargo command rerun the build script and recompile the application (#451).
+
+### Corrigé
+
+- `slint_kit_build::compile_with_config` date son enveloppe `OUT_DIR/kit-app.slint` comme le fichier `.slint` racine de l'application, à la manière de `write_generated`. Un `OUT_DIR` neuf ne fait plus relancer le script de build ni recompiler l'application à la commande cargo suivante (#451).
+
 ## 0.10.0
 
 <!-- release-summary:start -->
