@@ -2,7 +2,8 @@
 import { KitInputModality } from "focus.slint";
 import { KitKeyResult } from "keyboard.slint";
 import { KitStrings } from "strings.slint";
-import { KitTheme, KitThemes, ControlSize, KitThemeContext, KitMetrics, TypographyRole, SurfaceLevel, SurfaceRecipe, AlertSeverity, AlertRecipe, TooltipRecipe } from "theme.slint";
+import { KitTheme, KitThemes, ControlSize, KitThemeContext, KitMetrics, TypographyRole, AlertSeverity, TooltipRecipe } from "theme.slint";
+import { KitAlertTone, KitStyles, KitStyleContext } from "style-context.slint";
 import { KitButton, KitIconButton } from "button.slint";
 import { KitIcon, KitGlyphs, IconGlyph } from "icons.slint";
 
@@ -44,61 +45,62 @@ export global KitProgressInks {
 }
 
 // Copy, then an optional row of actions: place `KitButton`s (or links) as children
-// and they sit under the message, aligned to the copy.
+// and they sit under the message, aligned to the copy. Every drawn value comes
+// from `KitStyleContext.alert`.
 export component KitAlert inherits Rectangle {
-    in property <KitTheme> theme: KitThemeContext.current;
     in property <AlertSeverity> severity: AlertSeverity.information;
     in property <string> title;
     in property <string> message;
-    // Replaces the mark of the severity; the recipe still tints it.
-    in property <IconGlyph> glyph: root.recipe.glyph;
+    // Replaces the mark of the severity; the style still tints it.
+    in property <IconGlyph> glyph: root.tone.glyph;
     in property <bool> dismissible;
     // false draws a tinted banner without an edge.
     in property <bool> bordered: true;
     in property <AlertActions> actions-placement: AlertActions.below;
     // A message without a title is the alert's primary copy.
-    in property <color> message-ink: root.title == "" ? root.recipe.title-ink : root.recipe.message-ink;
-    in property <length> message-size: root.recipe.message-size;
+    in property <color> message-ink: root.title == "" ? KitStyleContext.alert.base.title-ink : KitStyleContext.alert.base.message-ink;
+    in property <length> message-size: KitStyleContext.alert.base.message.size;
     in property <string> dismiss-label: KitStrings.dismiss-label-template.replace-all("{title}", root.title);
     callback dismissed();
     // Measure wrapped copy at the allocated width, including when this component
     // lives inside a conditional layout. An unconstrained row's preferred height
     // measures its copy at minimum width and leaves unused space below the alert.
-    private property <AlertRecipe> recipe: KitThemes.alert-recipe(root.theme, root.severity);
-    in property <length> inset: root.recipe.inset;
-    in property <length> corner-radius: root.recipe.radius;
-    private property <length> gap: root.recipe.gap;
+    private property <KitAlertTone> tone: KitStyles.alert-tone(KitStyleContext.alert, root.severity);
+    in property <length> inset: KitStyleContext.alert.base.box.padding-inline;
+    // An explicit inset keeps the difference the style sets between its two axes.
+    private property <length> inset-block: root.inset + KitStyleContext.alert.base.box.padding-block - KitStyleContext.alert.base.box.padding-inline;
+    in property <length> corner-radius: KitStyleContext.alert.base.box.radius;
+    private property <length> gap: KitStyleContext.alert.base.box.gap;
     private property <length> trailing-space: root.dismissible ? dismiss.width + root.gap : 0px;
     private property <bool> inline-actions: root.actions-placement != AlertActions.below && actions.preferred-width > 0px
-        && root.width - 2 * root.inset - icon.width - 2 * root.gap - root.trailing-space - actions.preferred-width >= root.recipe.inline-copy-minimum;
-    private property <length> action-gap: root.recipe.actions-gap;
+        && root.width - 2 * root.inset - icon.width - 2 * root.gap - root.trailing-space - actions.preferred-width >= KitStyleContext.alert.base.inline-copy-minimum;
+    private property <length> action-gap: KitStyleContext.alert.base.actions-gap;
     private property <length> row-height: max(copy.preferred-height, icon.height, root.inline-actions ? actions.preferred-height : 0px);
     // Centres the copy and its mark against taller inline actions.
     private property <length> copy-offset: root.inline-actions ? (root.row-height - max(copy.preferred-height, icon.height)) / 2 : 0px;
-    preferred-height: max(2 * root.inset + root.row-height, root.dismissible ? dismiss.height : 0px);
+    preferred-height: max(2 * root.inset-block + root.row-height, root.dismissible ? dismiss.height : 0px, KitStyleContext.alert.base.box.min-height);
     min-height: self.preferred-height;
     min-width: 2 * root.inset + icon.width + root.gap + root.trailing-space;
-    background: root.recipe.fill;
-    border-width: root.bordered ? root.recipe.border-width : 0px; border-color: root.recipe.border;
+    background: root.tone.paint.fill;
+    border-width: root.bordered ? KitStyleContext.alert.base.box.border-width : 0px; border-color: root.tone.paint.border;
     border-radius: root.corner-radius; vertical-stretch: 0;
     accessible-role: groupbox; accessible-label: root.title != "" ? root.title : root.message; accessible-live-region: root.severity == AlertSeverity.error ? assertive : polite;
     icon := KitIcon {
-        theme: root.theme;
-        x: root.inset; y: root.inset + root.copy-offset;
+        x: root.inset; y: root.inset-block + root.copy-offset;
         glyph: root.glyph;
-        ink: root.recipe.mark;
+        ink: root.tone.paint.ink;
     }
     copy := VerticalLayout {
-        x: icon.x + icon.width + root.gap; y: root.inset + root.copy-offset;
+        x: icon.x + icon.width + root.gap; y: root.inset-block + root.copy-offset;
         private property <length> room: max(0px, root.width - self.x - root.inset - root.trailing-space - (root.inline-actions ? actions.preferred-width + root.gap : 0px));
         width: root.inline-actions && root.actions-placement == AlertActions.inline
             ? min(self.room, max(title-measure.preferred-width, message-measure.preferred-width)) : self.room;
         height: self.preferred-height;
         spacing: 0px; alignment: start;
         words := VerticalLayout {
-            spacing: root.recipe.copy-gap; alignment: start;
-            if root.title != "": Text { width: parent.width; height: self.preferred-height; text: root.title; color: root.recipe.title-ink; font-family: root.recipe.font-family; font-size: root.recipe.title-size; font-weight: root.recipe.title-weight; wrap: word-wrap; }
-            if root.message != "": Text { width: parent.width; height: self.preferred-height; text: root.message; color: root.message-ink; font-family: root.recipe.font-family; font-size: root.message-size; wrap: word-wrap; }
+            spacing: KitStyleContext.alert.base.copy-gap; alignment: start;
+            if root.title != "": Text { width: parent.width; height: self.preferred-height; text: root.title; color: KitStyleContext.alert.base.title-ink; font-family: KitStyleContext.alert.base.title.family; font-size: KitStyleContext.alert.base.title.size; font-weight: KitStyleContext.alert.base.title.weight; wrap: word-wrap; }
+            if root.message != "": Text { width: parent.width; height: self.preferred-height; text: root.message; color: root.message-ink; font-family: KitStyleContext.alert.base.message.family; font-size: root.message-size; font-weight: KitStyleContext.alert.base.message.weight; wrap: word-wrap; }
         }
         // Room for actions placed below; zero tall without them, so an alert
         // without actions keeps its measured height.
@@ -108,22 +110,22 @@ export component KitAlert inherits Rectangle {
     }
     actions := HorizontalLayout {
         x: root.inline-actions ? copy.x + copy.width + root.gap : copy.x;
-        y: root.inline-actions ? root.inset + (root.row-height - self.preferred-height) / 2 : copy.y + words.preferred-height + root.action-gap;
+        y: root.inline-actions ? root.inset-block + (root.row-height - self.preferred-height) / 2 : copy.y + words.preferred-height + root.action-gap;
         width: root.inline-actions ? self.preferred-width : copy.width;
         height: self.preferred-height;
         spacing: root.action-gap; alignment: start;
         @children
     }
-    title-measure := Text { x: 0px; y: 0px; width: 0px; height: 0px; visible: false; accessible-role: none; text: root.title; font-family: root.recipe.font-family; font-size: root.recipe.title-size; font-weight: root.recipe.title-weight; }
-    message-measure := Text { x: 0px; y: 0px; width: 0px; height: 0px; visible: false; accessible-role: none; text: root.message; font-family: root.recipe.font-family; font-size: root.message-size; }
+    title-measure := Text { x: 0px; y: 0px; width: 0px; height: 0px; visible: false; accessible-role: none; text: root.title; font-family: KitStyleContext.alert.base.title.family; font-size: KitStyleContext.alert.base.title.size; font-weight: KitStyleContext.alert.base.title.weight; }
+    message-measure := Text { x: 0px; y: 0px; width: 0px; height: 0px; visible: false; accessible-role: none; text: root.message; font-family: KitStyleContext.alert.base.message.family; font-size: root.message-size; font-weight: KitStyleContext.alert.base.message.weight; }
     dismiss := KitIconButton {
         width: self.preferred-width; height: self.preferred-height;
         // Centred on the first line, so the target never adds to a one-line alert.
         x: root.width - self.width - root.inset;
-        y: max(0px, root.inset + root.copy-offset - (self.height - icon.height) / 2);
+        y: max(0px, root.inset-block + root.copy-offset - (self.height - icon.height) / 2);
         visible: root.dismissible; disabled: !root.dismissible;
-        theme: root.theme; control-size: ControlSize.compact;
-        glyph: root.recipe.dismiss-glyph; accessible-name: root.dismiss-label;
+        control-size: ControlSize.compact;
+        glyph: KitStyleContext.alert.base.dismiss-glyph; accessible-name: root.dismiss-label;
         activated => { root.dismissed(); }
     }
 }
@@ -388,8 +390,9 @@ component ToastFocusIconButton inherits KitIconButton {
     changed focus-request => { self.take-focus(); }
 }
 
+// Every drawn value comes from `KitStyleContext.toast`; the severity mark
+// follows `KitStyleContext.alert`.
 export component KitToast inherits Rectangle {
-    in property <KitTheme> theme: KitThemeContext.current;
     in property <ToastEntry> entry;
     in property <string> dismiss-label: root.entry.dismiss-label != "" ? root.entry.dismiss-label : KitStrings.dismiss-label-template.replace-all("{title}", root.entry.title);
     callback action(int);
@@ -405,7 +408,7 @@ export component KitToast inherits Rectangle {
         if (root.entry.action-label != "") { root.action-focus += 1; }
         else if (root.entry.dismissible) { root.dismiss-focus += 1; }
     }
-    private property <AlertRecipe> alert: KitThemes.alert-recipe(root.theme, root.entry.severity);
+    private property <KitAlertTone> tone: KitStyles.alert-tone(KitStyleContext.alert, root.entry.severity);
     // Like Escape on a web toast: a dismissible toast closes from either control.
     function escape-dismisses(event: KeyEvent) -> KitKeyResult {
         if (event.text == Key.Escape && root.entry.dismissible) { root.dismiss(root.entry.token); return KitKeyResult.accept; }
@@ -420,38 +423,35 @@ export component KitToast inherits Rectangle {
     private property <bool> focus-engaged: root.action-focused || root.dismiss-focused;
     changed pointer-engaged => { root.interaction(root.entry.token,ToastInteraction.pointer,root.pointer-engaged); }
     changed focus-engaged => { root.interaction(root.entry.token,ToastInteraction.focus,root.focus-engaged); }
-    private property <SurfaceRecipe> surface: KitThemes.surface-recipe(root.theme, SurfaceLevel.overlay);
-    background: root.surface.fill; border-color: root.surface.border; border-width: root.surface.border-width; border-radius: root.surface.radius; vertical-stretch: 0;
-    drop-shadow-offset-y: root.surface.shadow.offset-y; drop-shadow-blur: root.surface.shadow.blur; drop-shadow-color: root.surface.shadow.color;
+    background: KitStyleContext.toast.paint.fill; border-color: KitStyleContext.toast.paint.border; border-width: KitStyleContext.toast.box.border-width; border-radius: KitStyleContext.toast.box.radius; vertical-stretch: 0;
+    drop-shadow-offset-y: KitStyleContext.toast.shadow.offset-y; drop-shadow-blur: KitStyleContext.toast.shadow.blur; drop-shadow-color: KitStyleContext.toast.shadow.color;
     // Measure the content explicitly: Slint 1.18.1 wraps a repeated element
     // that has a drop shadow, and the wrapper's implicit measure adds space.
-    min-height: content.min-height; preferred-height: content.preferred-height;
+    min-height: max(content.min-height, KitStyleContext.toast.box.min-height); preferred-height: max(content.preferred-height, KitStyleContext.toast.box.min-height);
     accessible-role: groupbox; accessible-label: root.entry.title; accessible-live-region: root.entry.severity == AlertSeverity.error ? assertive : polite;
     hover := TouchArea {
-    content := VerticalLayout { padding: root.theme.spacing.unit * 4; spacing: root.theme.spacing.unit * 3;
-        HorizontalLayout { spacing: root.theme.spacing.unit * 3;
-            // The severity mark follows the alert recipe, so the meaning never rests on color alone.
+    content := VerticalLayout { padding-left: KitStyleContext.toast.box.padding-inline; padding-right: KitStyleContext.toast.box.padding-inline; padding-top: KitStyleContext.toast.box.padding-block; padding-bottom: KitStyleContext.toast.box.padding-block; spacing: KitStyleContext.toast.box.gap;
+        HorizontalLayout { spacing: KitStyleContext.toast.box.gap;
+            // The severity mark follows the alert style, so the meaning never rests on color alone.
             VerticalLayout { alignment: start;
                 KitIcon {
-                    theme: root.theme;
-                    glyph: root.entry.severity == AlertSeverity.success ? root.theme.icons.check : root.entry.severity == AlertSeverity.warning || root.entry.severity == AlertSeverity.error ? root.theme.icons.warning : root.theme.icons.information;
-                    ink: root.alert.mark;
+                    glyph: root.tone.glyph;
+                    ink: root.tone.paint.ink;
                 }
             }
-            VerticalLayout { spacing: root.theme.spacing.unit;
-                Text { text: root.entry.title; color: root.entry.severity == AlertSeverity.error ? root.theme.danger : root.theme.text-primary; font-family: root.theme.typography.family; font-size: KitMetrics.font-size(root.theme, TypographyRole.control); font-weight: root.theme.typography.weight-semibold; wrap: word-wrap; }
-                if root.entry.message != "": Text { text: root.entry.message; color: root.theme.text-secondary; font-family: root.theme.typography.family; font-size: KitMetrics.font-size(root.theme, TypographyRole.control); wrap: word-wrap; }
+            VerticalLayout { spacing: KitStyleContext.toast.copy-gap;
+                Text { text: root.entry.title; color: root.entry.severity == AlertSeverity.error ? KitStyleContext.toast.error-ink : KitStyleContext.toast.paint.ink; font-family: KitStyleContext.toast.title.family; font-size: KitStyleContext.toast.title.size; font-weight: KitStyleContext.toast.title.weight; wrap: word-wrap; }
+                if root.entry.message != "": Text { text: root.entry.message; color: KitStyleContext.toast.message-ink; font-family: KitStyleContext.toast.message.family; font-size: KitStyleContext.toast.message.size; font-weight: KitStyleContext.toast.message.weight; wrap: word-wrap; }
             }
-            if root.entry.dismissible: ToastFocusIconButton { focus-request: root.dismiss-focus; theme: root.theme; control-size: ControlSize.compact; glyph: root.theme.icons.close; accessible-name: root.dismiss-label; activated => { root.dismiss(root.entry.token); } key-event(event) => { return root.escape-dismisses(event); } focus-observed(focused) => { root.dismiss-focused = focused; } }
+            if root.entry.dismissible: ToastFocusIconButton { focus-request: root.dismiss-focus; control-size: ControlSize.compact; glyph: KitStyleContext.toast.dismiss-glyph; accessible-name: root.dismiss-label; activated => { root.dismiss(root.entry.token); } key-event(event) => { return root.escape-dismisses(event); } focus-observed(focused) => { root.dismiss-focused = focused; } }
         }
-        if root.entry.action-label != "": ToastFocusButton { focus-request: root.action-focus; theme: root.theme; text: root.entry.action-label; activated => { root.action(root.entry.token); } key-event(event) => { return root.escape-dismisses(event); } focus-observed(focused) => { root.action-focused = focused; } }
+        if root.entry.action-label != "": ToastFocusButton { focus-request: root.action-focus; text: root.entry.action-label; activated => { root.action(root.entry.token); } key-event(event) => { return root.escape-dismisses(event); } focus-observed(focused) => { root.action-focused = focused; } }
     }
     }
 }
 // The host owns lifetime and stable typed IDs. This view never creates a
 // timer per delegate or silently discards announcements on model changes.
 export component KitToastHost inherits VerticalLayout {
-    in property <KitTheme> theme: KitThemeContext.current;
     in property <[ToastEntry]> entries;
     callback action(int);
     callback dismiss(int);
@@ -459,6 +459,6 @@ export component KitToastHost inherits VerticalLayout {
     private property <int> focus-serial;
     // Move keyboard focus into the first toast, for a hotkey the application defines.
     public function take-focus() { root.focus-serial += 1; }
-    spacing: root.theme.spacing.unit * 3; alignment: start; vertical-stretch: 0;
-    for entry[index] in root.entries: KitToast { theme: root.theme; entry: entry; focus-target: index == 0; focus-serial: root.focus-serial; action(token) => { root.action(token); } dismiss(token) => { root.dismiss(token); } interaction(token,source,engaged) => { root.interaction(token,source,engaged); } }
+    spacing: KitStyleContext.toast.stack-gap; alignment: start; vertical-stretch: 0;
+    for entry[index] in root.entries: KitToast { entry: entry; focus-target: index == 0; focus-serial: root.focus-serial; action(token) => { root.action(token); } dismiss(token) => { root.dismiss(token); } interaction(token,source,engaged) => { root.interaction(token,source,engaged); } }
 }

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { KitCheckbox, KitSwitch, KitTagInput, KitRating, KitRangeSlider, KitSelect, KitMultiSelect, KitChip, ChipRow, CheckState, FieldAccess, KitAlert, KitToast, KitToastHost, ToastEntry, KitBreadcrumbs, KitPagination, KitNotificationCenter, KitCarousel, KitTheme, KitThemes, OptionRow, SelectState, Ownership } from "@kit";
+import { KitCheckbox, KitSwitch, KitTagInput, KitRating, KitRangeSlider, KitSelect, KitMultiSelect, KitChip, ChipRow, CheckState, FieldAccess, KitAlert, KitToast, KitToastHost, ToastEntry, KitBreadcrumbs, KitPagination, KitNotificationCenter, KitCarousel, KitTheme, KitThemes, KitThemeContext, OptionRow, SelectState, Ownership } from "@kit";
 export component LocalizedNavigationFixture inherits Window {
     preferred-width: 1120px; preferred-height: 600px;
     in-out property <KitTheme> theme: KitThemes.light;
@@ -41,6 +41,8 @@ export component LocalizedNavigationFixture inherits Window {
 export component LocalizedFeedbackFixture inherits Window {
     preferred-width: 760px; preferred-height: 720px;
     in-out property <KitTheme> theme: KitThemes.light;
+    init => { KitThemeContext.current = root.theme; }
+    changed theme => { KitThemeContext.current = root.theme; }
     background: root.theme.canvas;
     in property <string> alert-title: "Enregistré";
     in property <[ToastEntry]> entries;
@@ -54,18 +56,15 @@ export component LocalizedFeedbackFixture inherits Window {
     }
     VerticalLayout {
         alignment: start; padding: 24px; spacing: 24px;
-        alert := KitAlert {
-            theme: root.theme; title: root.alert-title; message: "Les modifications sont disponibles."; dismissible: true;
+        alert := KitAlert { title: root.alert-title; message: "Les modifications sont disponibles."; dismissible: true;
             dismissed => { root.alert-dismissed(); }
         }
         toast := KitToast {
-            theme: root.theme;
             entry: {token: 17, title: "Confirmation", message: "Le rapport est disponible.", dismissible: true};
             dismiss(token) => { root.toast-dismissed(token); }
             action(token) => { root.toast-action(token); }
         }
-        host := KitToastHost {
-            theme: root.theme; entries: root.entries;
+        host := KitToastHost { entries: root.entries;
             dismiss(token) => { root.toast-dismissed(token); }
             action(token) => { root.toast-action(token); }
         }

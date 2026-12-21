@@ -1,39 +1,103 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-// Prototype P0 of the style architecture (issue 446). Not a public contract:
-// only the alert carries a style here, and no component reads it yet.
-import { KitTheme, KitThemeContext } from "theme.slint";
+// The style layer. A component reads every value it draws from its style; the
+// defaults are computed from the theme tokens and held in `KitStyleContext`,
+// where an application mutates the fields it wants to change.
+import { KitTheme, KitThemes, KitThemeContext, KitMetrics, TypographyRole, AlertSeverity, SurfaceLevel, ShadowLayer } from "theme.slint";
+import { IconGlyph } from "icons/glyph.slint";
 
 // Shared atoms: the same structs describe every part of every component.
 export struct KitPaint { fill: brush, ink: color, border: color }
 export struct KitTextStyle { family: string, size: length, weight: int }
 export struct KitBox { padding-inline: length, padding-block: length, gap: length, radius: length, border-width: length, min-height: length }
 
-export struct KitAlertStyle { box: KitBox, paint: KitPaint, title: KitTextStyle }
-// Geometry and text are shared; paint differs by severity.
-export struct KitAlertStyles { base: KitAlertStyle, error: KitPaint }
+// The paint of a severity (`ink` tints its mark) and the mark it draws.
+export struct KitAlertTone { paint: KitPaint, glyph: IconGlyph }
+// `box.gap` separates the mark, the copy and inline actions; `paint` and
+// `glyph` are those of the information severity.
+export struct KitAlertStyle {
+    box: KitBox, paint: KitPaint, glyph: IconGlyph, dismiss-glyph: IconGlyph,
+    title: KitTextStyle, message: KitTextStyle, title-ink: color, message-ink: color,
+    copy-gap: length, actions-gap: length, inline-copy-minimum: length,
+}
+// Geometry and text are shared; the other severities replace the paint and the mark.
+export struct KitAlertStyles { base: KitAlertStyle, success: KitAlertTone, warning: KitAlertTone, error: KitAlertTone }
+
+// `paint.ink` is the title ink and `error-ink` replaces it on an error toast.
+// The severity mark follows the alert style. `stack-gap` separates the toasts
+// of a `KitToastHost`.
+export struct KitToastStyle {
+    box: KitBox, paint: KitPaint, shadow: ShadowLayer, dismiss-glyph: IconGlyph,
+    title: KitTextStyle, message: KitTextStyle, error-ink: color, message-ink: color,
+    copy-gap: length, stack-gap: length,
+}
 
 // Defaults computed from the semantic tokens.
 export global KitStyles {
+    pure function alert-paint(theme: KitTheme, severity: AlertSeverity) -> KitPaint {
+        return { fill: KitThemes.alert-recipe(theme, severity).fill, ink: KitThemes.alert-recipe(theme, severity).mark, border: KitThemes.alert-recipe(theme, severity).border };
+    }
     public pure function alert-styles(theme: KitTheme) -> KitAlertStyles {
         return {
             base: {
                 box: {
-                    padding-inline: theme.spacing.unit * 4, padding-block: theme.spacing.unit * 4,
-                    gap: theme.spacing.unit * 3, radius: theme.shape.radius-container,
-                    border-width: theme.shape.border-width, min-height: theme.spacing.medium.height,
+                    padding-inline: KitThemes.alert-recipe(theme, AlertSeverity.information).inset, padding-block: KitThemes.alert-recipe(theme, AlertSeverity.information).inset,
+                    gap: KitThemes.alert-recipe(theme, AlertSeverity.information).gap, radius: KitThemes.alert-recipe(theme, AlertSeverity.information).radius,
+                    border-width: KitThemes.alert-recipe(theme, AlertSeverity.information).border-width, min-height: 0px,
                 },
-                paint: { fill: theme.information-subtle, ink: theme.text-primary, border: theme.information },
-                title: { family: theme.typography.family, size: theme.typography.size-control, weight: theme.typography.weight-semibold },
+                paint: root.alert-paint(theme, AlertSeverity.information),
+                glyph: theme.icons.information, dismiss-glyph: theme.icons.close,
+                title: { family: theme.typography.family, size: KitMetrics.font-size(theme, TypographyRole.control), weight: theme.typography.weight-semibold },
+                message: { family: theme.typography.family, size: KitMetrics.font-size(theme, TypographyRole.control), weight: theme.typography.weight-regular },
+                title-ink: theme.text-primary, message-ink: theme.text-secondary,
+                copy-gap: theme.spacing.unit, actions-gap: theme.spacing.unit * 2,
+                // Trailing actions fall back below when the copy would get narrower.
+                inline-copy-minimum: theme.spacing.unit * 50 * theme.text-scale,
             },
-            error: { fill: theme.danger-subtle, ink: theme.text-primary, border: theme.danger },
+            success: { paint: root.alert-paint(theme, AlertSeverity.success), glyph: theme.icons.check },
+            warning: { paint: root.alert-paint(theme, AlertSeverity.warning), glyph: theme.icons.warning },
+            error: { paint: root.alert-paint(theme, AlertSeverity.error), glyph: theme.icons.warning },
+        };
+    }
+    // The paint and the mark of one severity of an alert style.
+    public pure function alert-tone(styles: KitAlertStyles, severity: AlertSeverity) -> KitAlertTone {
+        return severity == AlertSeverity.error ? styles.error : severity == AlertSeverity.warning ? styles.warning
+            : severity == AlertSeverity.success ? styles.success : { paint: styles.base.paint, glyph: styles.base.glyph };
+    }
+    public pure function toast-style(theme: KitTheme) -> KitToastStyle {
+        return {
+            box: {
+                padding-inline: theme.spacing.unit * 4, padding-block: theme.spacing.unit * 4, gap: theme.spacing.unit * 3,
+                radius: KitThemes.surface-recipe(theme, SurfaceLevel.overlay).radius,
+                border-width: KitThemes.surface-recipe(theme, SurfaceLevel.overlay).border-width, min-height: 0px,
+            },
+            paint: { fill: KitThemes.surface-recipe(theme, SurfaceLevel.overlay).fill, ink: theme.text-primary, border: KitThemes.surface-recipe(theme, SurfaceLevel.overlay).border },
+            shadow: KitThemes.surface-recipe(theme, SurfaceLevel.overlay).shadow,
+            dismiss-glyph: theme.icons.close,
+            title: { family: theme.typography.family, size: KitMetrics.font-size(theme, TypographyRole.control), weight: theme.typography.weight-semibold },
+            message: { family: theme.typography.family, size: KitMetrics.font-size(theme, TypographyRole.control), weight: theme.typography.weight-regular },
+            error-ink: theme.danger, message-ink: theme.text-secondary,
+            copy-gap: theme.spacing.unit, stack-gap: theme.spacing.unit * 3,
         };
     }
 }
 
+// The styles the kit components draw from. Each property follows the tokens of
+// `KitThemeContext.current` until one of its fields is assigned; from then on it
+// keeps its value until `reset()`. An application that overrides styles
+// therefore changes its theme in one synchronous function: `use-theme`, then
+// its overrides again. A `changed` handler runs later and can leave one frame
+// drawn with the new tokens and the previous styles.
 export global KitStyleContext {
     in-out property <KitAlertStyles> alert: KitStyles.alert-styles(KitThemeContext.current);
+    in-out property <KitToastStyle> toast: KitStyles.toast-style(KitThemeContext.current);
     // Recomputes every style from the current tokens and drops the overrides.
     public function reset() {
         root.alert = KitStyles.alert-styles(KitThemeContext.current);
+        root.toast = KitStyles.toast-style(KitThemeContext.current);
+    }
+    // Makes `theme` the current tokens and recomputes every style from them.
+    public function use-theme(theme: KitTheme) {
+        KitThemeContext.current = theme;
+        root.reset();
     }
 }

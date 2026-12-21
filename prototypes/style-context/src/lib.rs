@@ -348,14 +348,16 @@ fn following_the_tokens_reapplies_without_a_loop() {
     );
 }
 
-// Fallback: a `pure callback` of a library global, assigned from Rust.
 #[test]
 fn a_field_added_to_a_shared_atom_reaches_the_application_through_reset() {
     let (app, _) = start();
     app.global::<Identity>().invoke_apply();
     let styles = app.global::<KitStyleContext>().get_alert();
     let tokens = app.global::<KitThemeContext>().get_current();
-    assert_ne!(tokens.spacing.medium.height, 0.);
-    assert_eq!(styles.base.r#box.min_height, tokens.spacing.medium.height);
+    assert_eq!(
+        styles.base.r#box.min_height, 0.,
+        "the alert sets no minimum"
+    );
+    assert_eq!(styles.base.r#box.gap, tokens.spacing.unit * 3.);
     assert_eq!(styles.base.r#box.radius, 12.);
 }

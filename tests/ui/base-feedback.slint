@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { KitTheme, KitThemes, KitButton, KitTooltip, KitTooltipLayer, TooltipPlacement, KitToast, KitToastHost, ToastEntry, ToastInteraction, KitAlert, AlertSeverity, KitProgress, KitRadialProgress, KitSpinner, KitSkeleton, KitContainer, KitScrollArea, KitCard, KitCardHeader, KitCardBody, KitWrap, KitTextField, ContentWidth, TooltipRecipe, KitIconButton, KitTimeline, TimelineEntry, KitDivider, ProgressMode, ProgressIntent, ControlSize, ButtonIntent } from "@kit";
+import { KitTheme, KitThemes, KitThemeContext, KitButton, KitTooltip, KitTooltipLayer, TooltipPlacement, KitToast, KitToastHost, ToastEntry, ToastInteraction, KitAlert, AlertSeverity, KitProgress, KitRadialProgress, KitSpinner, KitSkeleton, KitContainer, KitScrollArea, KitCard, KitCardHeader, KitCardBody, KitWrap, KitTextField, ContentWidth, TooltipRecipe, KitIconButton, KitTimeline, TimelineEntry, KitDivider, ProgressMode, ProgressIntent, ControlSize, ButtonIntent } from "@kit";
 
 export component BaseFeedbackFixture inherits Window {
     width: 640px; height: 480px;
     in property <KitTheme> theme: KitThemes.light;
+    init => { KitThemeContext.current = root.theme; }
+    changed theme => { KitThemeContext.current = root.theme; }
     in property <length> viewport-width: root.width;
     in property <length> viewport-height: root.height;
     in property <bool> layer-enabled: true;
@@ -27,14 +29,14 @@ export component BaseFeedbackFixture inherits Window {
     }
     other := KitButton { x: 460px; y: 20px; theme: root.theme; text: "Other target"; }
     KitToast {
-        x: 20px; y: 100px; width: 400px; height: 180px; theme: root.theme;
+        x: 20px; y: 100px; width: 400px; height: 180px; 
         entry: {token:42,title:"Saved",message:"Changes are ready",action-label:"Undo",severity:AlertSeverity.success,dismissible:true};
         action(token) => { root.toast-action(token); }
         dismiss(token) => { root.toast-dismiss(token); }
         interaction(token,source,engaged) => { root.toast-interaction(token,source,engaged); }
     }
     if root.alert-visible: KitAlert {
-        x: 20px; y: 300px; width: 400px; theme: root.theme;
+        x: 20px; y: 300px; width: 400px; 
         title: "Review needed"; message: "Your draft is safe.";
         severity: AlertSeverity.error; dismissible: true;
         dismissed => { root.alert-visible = false; root.alert-dismissed(); }
@@ -76,6 +78,8 @@ export component TooltipBareFixture inherits Window {
 export component BaseProgressFixture inherits Window {
     width: 640px; height: 480px;
     in property <KitTheme> theme: KitThemes.light;
+    init => { KitThemeContext.current = root.theme; }
+    changed theme => { KitThemeContext.current = root.theme; }
     in property <float> progress;
     VerticalLayout { padding: 20px; spacing: 24px; alignment: start;
         KitProgress { theme: root.theme; value: root.progress; label: "Upload progress"; }
@@ -91,6 +95,8 @@ export component BaseConditionalAlertFixture inherits Window {
     width: root.viewport-width; height: 900px;
     in property <length> viewport-width: 720px;
     in property <KitTheme> theme: KitThemes.light;
+    init => { KitThemeContext.current = root.theme; }
+    changed theme => { KitThemeContext.current = root.theme; }
     in property <string> message: "Your session is ready.";
     in property <bool> dismissible;
     in property <bool> expanded: true;
@@ -98,7 +104,7 @@ export component BaseConditionalAlertFixture inherits Window {
         KitCard { theme: root.theme;
             KitCardHeader { theme: root.theme; title: "Welcome"; description: "Connect to your installation."; }
             if root.expanded: KitCardBody {
-                KitAlert { theme: root.theme; title: "Signed in"; message: root.message; dismissible: root.dismissible; }
+                KitAlert { title: "Signed in"; message: root.message; dismissible: root.dismissible; }
                 KitButton { theme: root.theme; text: "Continue"; }
             }
         }
@@ -108,6 +114,8 @@ export component BaseConditionalAlertFixture inherits Window {
 export component BaseLayoutFixture inherits Window {
     width: 800px; height: 700px;
     in property <KitTheme> theme: KitThemes.light;
+    init => { KitThemeContext.current = root.theme; }
+    changed theme => { KitThemeContext.current = root.theme; }
     in property <length> viewport-width: 800px;
     in property <length> viewport-height: 260px;
     in-out property <string> draft: "Keep this draft";
@@ -143,6 +151,8 @@ export component BaseLayoutFixture inherits Window {
 export component ToastHostFixture inherits Window {
     width: 520px; height: 420px;
     in property <KitTheme> theme: KitThemes.light;
+    init => { KitThemeContext.current = root.theme; }
+    changed theme => { KitThemeContext.current = root.theme; }
     callback toast-action(int);
     callback toast-dismiss(int);
     callback toast-interaction(int,ToastInteraction,bool);
@@ -151,7 +161,7 @@ export component ToastHostFixture inherits Window {
     in property <[ToastEntry]> entries: [{ token: 1, title: "Project archived", message: "Your project can be restored.", action-label: "Undo", severity: AlertSeverity.success, dismissible: true }];
     VerticalLayout {
         alignment: start;
-        host := KitToastHost { theme: root.theme; entries: root.entries;
+        host := KitToastHost { entries: root.entries;
             action(token) => { root.toast-action(token); }
             dismiss(token) => { root.toast-dismiss(token); }
             interaction(token,source,engaged) => { root.toast-interaction(token,source,engaged); }
@@ -172,6 +182,8 @@ export component ToastHostFixture inherits Window {
 export component BaseDisplayQualityFixture inherits Window {
     width: 420px; height: 600px;
     in property <KitTheme> theme: KitThemes.light;
+    init => { KitThemeContext.current = root.theme; }
+    changed theme => { KitThemeContext.current = root.theme; }
     in property <KitTheme> dark: KitThemes.dark;
     in property <bool> running: true;
     in property <[TimelineEntry]> entries: [
@@ -190,6 +202,8 @@ export component BaseDisplayQualityFixture inherits Window {
 export component FeedbackOptionsFixture inherits Window {
     width: 640px; height: 640px;
     in property <KitTheme> theme: KitThemes.light;
+    init => { KitThemeContext.current = root.theme; }
+    changed theme => { KitThemeContext.current = root.theme; }
     in property <ProgressMode> mode: ProgressMode.indeterminate;
     in property <ControlSize> spinner-size: ControlSize.medium;
     in property <string> alert-title: "Connection lost";
@@ -201,8 +215,8 @@ export component FeedbackOptionsFixture inherits Window {
         KitProgress { theme: root.theme; mode: root.mode; intent: ProgressIntent.success; label: "Syncing"; value-text: "Working"; value: 0.5; }
         KitRadialProgress { theme: root.theme; mode: root.mode; label: "Sync ring"; diameter: 120px; thickness: 6px; show-value: false; value: 0.5; }
         KitSpinner { theme: root.theme; control-size: root.spinner-size; label: "Sizing"; ink: root.theme.on-accent; }
-        plain-alert := KitAlert { theme: root.theme; title: root.alert-title; message: "The server did not answer."; severity: AlertSeverity.error; }
-        actions-alert := KitAlert { theme: root.theme; title: root.alert-title; message: "The server did not answer."; severity: AlertSeverity.error; glyph: root.theme.icons.bell;
+        plain-alert := KitAlert { title: root.alert-title; message: "The server did not answer."; severity: AlertSeverity.error; }
+        actions-alert := KitAlert { title: root.alert-title; message: "The server did not answer."; severity: AlertSeverity.error; glyph: root.theme.icons.bell;
             KitButton { theme: root.theme; text: "Retry"; activated => { root.retry(); } }
             KitButton { theme: root.theme; text: "Details"; intent: ButtonIntent.quiet; activated => { root.details(); } }
         }

@@ -41,6 +41,9 @@ pub fn start() -> Result<(), JsValue> {
         };
         theme.focus.color = theme.accent;
     }
+    // Alerts draw from the style context, which follows the context tokens.
+    app.global::<slint_kit::ui::KitThemeContext>()
+        .set_current(theme.clone());
     app.set_theme(theme);
     app.set_french(parameters.get("lang").as_deref() == Some("fr"));
     let scene = parameters.get("scene");

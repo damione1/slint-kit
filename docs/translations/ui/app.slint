@@ -57,7 +57,6 @@ export component App inherits Window {
         }
         // A plural message: the catalogue decides the form from the count.
         KitAlert {
-            theme: KitThemes.light;
             severity: root.saved ? AlertSeverity.success : AlertSeverity.information;
             title: root.saved ? @tr("Changes saved") : @tr("{n} unread message" | "{n} unread messages" % root.unread);
             message: @tr("Switch language at any time; the form keeps what you typed.");

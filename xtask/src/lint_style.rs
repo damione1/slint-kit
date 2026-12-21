@@ -13,7 +13,15 @@ use std::collections::BTreeMap;
 use crate::lint_tokens::{self, is_identifier_byte, mask};
 
 /// Components that must stay free of violations.
-const PILOTS: [(&str, &str); 1] = [("feedback.slint", "KitAlert")];
+const PILOTS: [(&str, &str); 3] = [
+    ("feedback.slint", "KitAlert"),
+    ("feedback.slint", "KitToast"),
+    ("feedback.slint", "KitToastHost"),
+];
+
+/// The style defaults are computed from the tokens, as the recipes of
+/// `theme.slint` are: reading the theme is the purpose of this file.
+const STYLE_SOURCE: &str = "style-context.slint";
 
 const FILE_SCOPE: &str = "(file scope)";
 
@@ -209,6 +217,9 @@ pub fn run(detail: Option<&str>) -> Result<(), String> {
     let ui = kit_build::ui_directory();
     let mut scans = Vec::new();
     for (relative, path) in lint_tokens::component_files(&ui)? {
+        if relative == STYLE_SOURCE {
+            continue;
+        }
         let source =
             std::fs::read_to_string(&path).map_err(|e| format!("{}: {e}", path.display()))?;
         scans.push((relative, path, scan(&source)));
