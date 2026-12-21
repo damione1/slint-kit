@@ -72,15 +72,20 @@ pub fn compile_with_config(
     let diagnostic =
         |error: std::io::Error| slint_build::CompileError::CompileError(vec![error.to_string()]);
     verify_contracts().map_err(diagnostic)?;
-    let source = std::fs::canonicalize(path.as_ref()).map_err(diagnostic)?;
-    let source = import_literal(&source).map_err(diagnostic)?;
+    let input = std::fs::canonicalize(path.as_ref()).map_err(diagnostic)?;
+    let source = import_literal(&input).map_err(diagnostic)?;
     let output = std::path::PathBuf::from(
         std::env::var_os("OUT_DIR").ok_or(slint_build::CompileError::NotRunViaCargo)?,
     );
-    let wrapper = output.join("kit-app.slint");
-    write_if_changed(&wrapper, &wrapper_source(&source))
-        .map_err(slint_build::CompileError::SaveError)?;
+    let wrapper =
+        write_wrapper(&output, &source, &input).map_err(slint_build::CompileError::SaveError)?;
     slint_build::compile_with_config(wrapper, configuration)
+}
+
+fn write_wrapper(output: &Path, source: &str, input: &Path) -> std::io::Result<std::path::PathBuf> {
+    let wrapper = output.join("kit-app.slint");
+    write_generated(&wrapper, &wrapper_source(source), input)?;
+    Ok(wrapper)
 }
 
 fn wrapper_source(source: &str) -> String {
@@ -338,6 +343,36 @@ mod tests {
         assert_eq!(
             std::fs::read_to_string(&wrapper).unwrap(),
             "export * from \"other.slint\";\n"
+        );
+        std::fs::remove_dir_all(directory).unwrap();
+    }
+
+    #[test]
+    fn a_fresh_wrapper_is_dated_like_the_application_source() {
+        let directory =
+            std::env::temp_dir().join(format!("kit-fresh-wrapper-{}", std::process::id()));
+        let output = directory.join("out");
+        std::fs::create_dir_all(&output).unwrap();
+        let input = directory.join("app.slint");
+        std::fs::write(&input, "export component App {}").unwrap();
+        let past = std::time::SystemTime::UNIX_EPOCH + std::time::Duration::from_secs(1_000_000);
+        std::fs::File::options()
+            .write(true)
+            .open(&input)
+            .unwrap()
+            .set_modified(past)
+            .unwrap();
+        let input = std::fs::canonicalize(&input).unwrap();
+        let source = import_literal(&input).unwrap();
+        let wrapper = write_wrapper(&output, &source, &input).unwrap();
+        assert_eq!(wrapper, output.join("kit-app.slint"));
+        assert_eq!(
+            std::fs::read_to_string(&wrapper).unwrap(),
+            wrapper_source(&source)
+        );
+        assert_eq!(
+            std::fs::metadata(&wrapper).unwrap().modified().unwrap(),
+            past
         );
         std::fs::remove_dir_all(directory).unwrap();
     }
