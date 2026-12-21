@@ -104,10 +104,10 @@ export component DisplayGallery inherits VerticalLayout {
     }
     KitCard { theme: root.theme;
         KitCardHeader { theme: root.theme; title: "Alert"; description: "KitAlert · Show feedback next to the action that needs it."; }
-        if DisplayExamples.alert-visible: KitAlert { theme: root.theme; severity: AlertSeverity.information; title: "Workspace ready"; message: "Invite a teammate to start sharing."; dismissible: true; dismissed => { DisplayExamples.alert-visible = false; } }
+        if DisplayExamples.alert-visible: KitAlert { severity: AlertSeverity.information; title: "Workspace ready"; message: "Invite a teammate to start sharing."; dismissible: true; dismissed => { DisplayExamples.alert-visible = false; } }
         if !DisplayExamples.alert-visible: KitButton { theme: root.theme; control-size: root.control-size; text: "Restore Alert"; intent: ButtonIntent.secondary; activated => { DisplayExamples.alert-visible = true; } }
         KitButton { theme: root.theme; control-size: root.control-size; text: "Show Error"; intent: ButtonIntent.secondary; activated => { DisplayExamples.error-visible = true; } }
-        if DisplayExamples.error-visible: KitAlert { theme: root.theme; severity: AlertSeverity.error; title: "Update could not be saved"; message: "Your draft is preserved. Dismiss this message to try again."; dismissible: true; dismissed => { DisplayExamples.error-visible = false; } }
+        if DisplayExamples.error-visible: KitAlert { severity: AlertSeverity.error; title: "Update could not be saved"; message: "Your draft is preserved. Dismiss this message to try again."; dismissible: true; dismissed => { DisplayExamples.error-visible = false; } }
     }
     KitCard { theme: root.theme;
         PreviewAnchor { height: 0px; target: PreviewTarget.progress; }

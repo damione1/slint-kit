@@ -16,8 +16,8 @@ export component Example inherits Window {
     VerticalLayout {
         padding: 24px; spacing: 16px; alignment: start;
         Text { text: "Alerte"; color: root.theme.text-primary; font-size: 20px * root.theme.text-scale; font-weight: 600; }
-        KitAlert { theme: root.theme; severity: AlertSeverity.success; title: "Modifications enregistrées"; message: "Votre équipe peut maintenant consulter le projet mis à jour."; dismissible: true; dismiss-label: "Fermer Modifications enregistrées"; dismissed => { root.status = "Fermeture demandée"; } }
-        KitAlert { theme: root.theme; severity: AlertSeverity.error; title: "Échec du téléversement"; message: "La connexion a été perdue avant la fin du fichier."; KitButton { theme: root.theme; text: "Réessayer"; activated => { root.status = "Nouvelle tentative demandée"; } } KitButton { theme: root.theme; text: "Détails"; intent: ButtonIntent.quiet; activated => { root.status = "Détails demandés"; } } }
+        KitAlert { severity: AlertSeverity.success; title: "Modifications enregistrées"; message: "Votre équipe peut maintenant consulter le projet mis à jour."; dismissible: true; dismiss-label: "Fermer Modifications enregistrées"; dismissed => { root.status = "Fermeture demandée"; } }
+        KitAlert { severity: AlertSeverity.error; title: "Échec du téléversement"; message: "La connexion a été perdue avant la fin du fichier."; KitButton { theme: root.theme; text: "Réessayer"; activated => { root.status = "Nouvelle tentative demandée"; } } KitButton { theme: root.theme; text: "Détails"; intent: ButtonIntent.quiet; activated => { root.status = "Détails demandés"; } } }
         if root.status != "": Text { text: root.status; color: root.theme.text-secondary; font-size: 12px * root.theme.text-scale; wrap: word-wrap; }
     }
 }

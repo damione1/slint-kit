@@ -23,7 +23,7 @@ export component App inherits Window {
         spacing: 16px;
         alignment: start;
         KitButton { theme: root.theme; text: "Show archive notice"; activated => { root.add(); } }
-        if root.entries.length > 0: control := KitToast { theme: root.theme; entry: root.entries[0]; action(token) => { root.undo(token); } dismiss(token) => { root.dismiss-toast(token); } interaction(token, source, engaged) => { root.interaction(token, source, engaged); } }
+        if root.entries.length > 0: control := KitToast { entry: root.entries[0]; action(token) => { root.undo(token); } dismiss(token) => { root.dismiss-toast(token); } interaction(token, source, engaged) => { root.interaction(token, source, engaged); } }
         result := Text { text: root.result; color: root.theme.text-primary; }
     }
 

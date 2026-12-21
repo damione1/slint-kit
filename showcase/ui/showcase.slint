@@ -3,7 +3,7 @@ import { InterFont } from "@kit-fonts/inter.slint";
 import { ProductWorkspace, WorkspacePage, EditorStatus, WorkspaceDraft, WorkspaceProject, WorkspaceSamples, ProjectFilter } from "../../docs/src/assets/examples/workspace.slint";
 // SPDX-License-Identifier: GPL-3.0-or-later
 import { ListView, ScrollView, Palette } from "std-widgets.slint";
-import { KitTheme, KitThemes, ThemeMode, KitMetrics, TypographyRole, ControlWidth } from "@kit";
+import { KitTheme, KitThemes, KitThemeContext, ThemeMode, KitMetrics, TypographyRole, ControlWidth } from "@kit";
 export { ThemeMode }
 import { OptionRow, SelectionRef, SelectState, DialogState, NavigationStep, CloseReason, FocusRequest } from "@kit";
 import { KitButton, KitPressable, ButtonIntent, ButtonRecipe, ControlSize } from "@kit";
@@ -127,7 +127,7 @@ export component Showcase inherits Window {
     private property <bool> dark-active: KitThemes.is-dark(theme-mode, os-scheme);
     private property <string> theme-mode-label: theme-mode == ThemeMode.dark ? "Dark" : theme-mode == ThemeMode.system ? "System" : "Light";
     pure function next-theme-mode(mode: ThemeMode) -> ThemeMode { return mode == ThemeMode.light ? ThemeMode.dark : mode == ThemeMode.dark ? ThemeMode.system : ThemeMode.light; }
-    init => { root.os-scheme = Palette.color-scheme; Palette.color-scheme = root.dark-active ? ColorScheme.dark : ColorScheme.light; }
+    init => { root.os-scheme = Palette.color-scheme; Palette.color-scheme = root.dark-active ? ColorScheme.dark : ColorScheme.light; KitThemeContext.current = root.theme; }
     changed dark-active => { Palette.color-scheme = root.dark-active ? ColorScheme.dark : ColorScheme.light; }
     in-out property <AccentStyle> accent-style: AccentStyle.indigo;
     in-out property <ControlSize> density: ControlSize.medium;
@@ -150,6 +150,8 @@ export component Showcase inherits Window {
     private property <bool> product-modal;
     private property <bool> modal-open: root.product-modal || root.dialog-state.open || NavigationExamples.drawer-state.open;
     in-out property <bool> reduced-motion: false;
+    // Alerts and toasts draw from the style context, which follows these tokens.
+    changed theme => { KitThemeContext.current = root.theme; }
     private property <KitTheme> base-theme: KitThemes.resolve(theme-mode, os-scheme);
     private property <color> teal-accent: dark-active ? #65d8c4 : #087c70;
     private property <color> teal-hover: dark-active ? #183c3a : #e6f5f1;
@@ -406,7 +408,7 @@ export component Showcase inherits Window {
         visible: !root.modal-open;
         x: max(24px,root.width - self.width - 24px); y: max(24px,root.height - self.height - 24px);
         width: min(root.width - 268px,560px); height: self.preferred-height;
-        theme: root.theme; entries: DisplayExamples.toast-entries;
+        entries: DisplayExamples.toast-entries;
         action(token) => { DisplayExamples.toast-action(token); }
         dismiss(token) => { DisplayExamples.toast-dismiss(token); }
         interaction(token,source,engaged) => { DisplayExamples.toast-interaction(token,source,engaged); }

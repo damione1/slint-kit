@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
 // Content-sized geometry: a compact stepper with a suffix, and a hugging chat
 // bubble around a wrapping flow measured unwrapped.
-import { KitAlert, AlertActions, KitButton, KitWrap, LayoutSpace, KitNumberStepper, StepperAppearance, ControlSize, KitFieldRow, FieldRowAppearance, KitChatBubble, ChatSide, KitTheme, KitThemes, FieldRowAlignment, KitSelect, FieldAccess, KitSlider, KitTextArea, ResizePolicy } from "@kit";
+import { KitAlert, AlertActions, KitButton, KitWrap, LayoutSpace, KitNumberStepper, StepperAppearance, ControlSize, KitFieldRow, FieldRowAppearance, KitChatBubble, ChatSide, KitTheme, KitThemes, KitThemeContext, FieldRowAlignment, KitSelect, FieldAccess, KitSlider, KitTextArea, ResizePolicy } from "@kit";
 
 component Flow inherits KitWrap {
     in property <[string]> words;
@@ -18,6 +18,8 @@ component Flow inherits KitWrap {
 export component ContentSizingFixture inherits Window {
     width: 600px; height: 900px;
     in property <KitTheme> theme: KitThemes.light;
+    init => { KitThemeContext.current = root.theme; }
+    changed theme => { KitThemeContext.current = root.theme; }
     background: root.theme.canvas;
     out property <length> flow-line-height: reference.preferred-height;
     reference := Text { x: 0px; y: 0px; width: 0px; visible: false; text: "On"; font-size: 14.5px; }
@@ -32,8 +34,7 @@ export component ContentSizingFixture inherits Window {
                 flow := Flow { width: parent.width; accessible-role: groupbox; accessible-label: "Words"; size: 14.5px; words: ["On", "avance", "sur", "la", "revue", "de", "design", "demain", "matin"]; }
             }
         }
-        KitAlert {
-            theme: root.theme; message: "Capture paused."; actions-placement: AlertActions.inline;
+        KitAlert { message: "Capture paused."; actions-placement: AlertActions.inline;
             KitButton { theme: root.theme; text: "Resume"; }
         }
         KitFieldRow {

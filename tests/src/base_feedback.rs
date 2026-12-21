@@ -1102,3 +1102,34 @@ fn in_bounds_of(element: &ElementHandle, origin: LogicalPosition, size: slint::L
     assert!(position.x + extent.width <= origin.x + size.width + 1.);
     assert!(position.y + extent.height <= origin.y + size.height + 1.);
 }
+
+#[test]
+fn alert_and_toast_draw_the_style_context_and_use_theme_drops_the_overrides() {
+    i_slint_backend_testing::init_no_event_loop();
+    let window = StyleContextFixture::new().unwrap();
+    window.show().unwrap();
+    let default_alert = window.get_alert_radius();
+    let default_toast = window.get_toast_radius();
+    let light_fill = window.get_alert_fill();
+    assert_ne!(default_alert, 3.);
+    assert_ne!(default_toast, 5.);
+
+    window.invoke_restyle();
+    assert_eq!(window.get_alert_radius(), 3., "the alert reads its style");
+    assert_eq!(window.get_toast_radius(), 5., "the toast reads its style");
+
+    // Synchronous: no event loop turn between the call and the reads.
+    window.invoke_show_dark();
+    assert_eq!(
+        window.get_alert_radius(),
+        window.get_dark_radius(),
+        "use-theme drops the override"
+    );
+    assert_eq!(window.get_toast_radius(), default_toast);
+    assert_ne!(window.get_alert_fill(), light_fill);
+    assert_eq!(
+        window.get_alert_fill(),
+        slint::Brush::from(window.get_dark_error_tint()),
+        "the error alert takes the dark tint at once"
+    );
+}

@@ -20,7 +20,7 @@ export component App inherits Window {
         padding: 24px;
         spacing: 16px;
         alignment: start;
-        if root.showing: control := KitAlert { theme: root.theme; severity: AlertSeverity.success; title: "Changes saved"; message: "Your team can read the updated project."; dismissible: true; dismissed => { root.dismiss(); } }
+        if root.showing: control := KitAlert { severity: AlertSeverity.success; title: "Changes saved"; message: "Your team can read the updated project."; dismissible: true; dismissed => { root.dismiss(); } }
         KitButton { theme: root.theme; text: "Show alert"; activated => { root.show(); } }
         result := Text { text: root.showing ? "Alert visible" : "Alert dismissed"; color: root.theme.text-primary; }
     }

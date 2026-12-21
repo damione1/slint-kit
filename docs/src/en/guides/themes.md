@@ -40,7 +40,7 @@ Themed scroll containers reserve a stable gutter for each scrollbar axis whose p
 
 Keyboard scrolling is opt-in. `KitScrollArea.focusable: true` makes the viewport a tab stop with the theme's inset focus ring; give it a `label`. Arrows, Page Up/Down, Space (Shift+Space reverses), Home and End scroll it, and keys left unhandled by focused content scroll it too. Set `axes` to `ScrollAxes.horizontal` or `.both` for horizontal or two-axis content, `scroll-to-end()` to jump to the end, and read `at-start`, `at-end` and `edge-reached(ScrollEdge)` for infinite loading or scroll shadows.
 
-Each component defaults to `KitThemeContext.current`, initially `KitThemes.light`. Assign it once for the window's default presentation. An explicit `theme` overrides that component and its internal controls. Children supplied by the application through `@children` keep their own defaults: pass the parent theme explicitly when composing a themed region. To switch the window default from Rust, re-export `KitThemeContext` from the main Slint file, then call `KitThemeContext::get(&window).set_current(theme)`.
+Each component defaults to `KitThemeContext.current`, initially `KitThemes.light`. Assign it once for the window's default presentation. An explicit `theme` overrides that component and its internal controls. `KitAlert`, `KitToast` and `KitToastHost` have no `theme` property: they draw the [component styles](#component-styles) of the window. Children supplied by the application through `@children` keep their own defaults: pass the parent theme explicitly when composing a themed region. To switch the window default from Rust, re-export `KitThemeContext` from the main Slint file, then call `KitThemeContext::get(&window).set_current(theme)`.
 
 `ButtonIntent` has `primary`, `secondary`, `outline`, `quiet`, `destructive`, `success`, `warning`, `information` and `link` variants. `secondary` is a filled neutral surface, `outline` a transparent bordered control and `quiet` a borderless one. Feedback uses semantic severity and tone enums. Choose a state by meaning, then let the theme supply its color. Avoid conveying an error solely through a red border; keep the message and field label available.
 
@@ -217,7 +217,7 @@ export component Example inherits Window {
 
 If the window also drives std-widgets controls, assign `Palette.color-scheme` from `dark` after you have stored the system value, as the showcase does. The showcase theme button cycles light, dark and system, and can be tried natively (`cargo run -p kit-showcase`) and in the browser preview.
 
-**Override tokens at runtime.** A theme is a plain value. Copy a shipped theme, change the tokens you need and assign the result to `KitThemeContext.current` (or to the `theme` property of a subtree). A brand accent changes `accent`, its hover and pressed tones, and the focus ring color. Apply the override again whenever the mode changes, because `resolve` returns the shipped theme without it.
+**Override tokens at runtime.** A theme is a plain value. Copy a shipped theme, change the tokens you need and assign the result to `KitThemeContext.current` (or to the `theme` property of a subtree). A brand accent changes `accent`, its hover and pressed tones, and the focus ring color. Apply the override again whenever the mode changes, because `resolve` returns the shipped theme without it. An application that also overrides [component styles](#component-styles) changes its tokens through its own synchronous theme function instead.
 
 ```rust
 use slint_kit::ui::{KitThemeContext, KitThemes, ThemeMode};
@@ -265,6 +265,63 @@ fn parse_mode(name: &str) -> Option<ThemeMode> {
 ```
 
 Fall back to `ThemeMode::System` when nothing is stored or `parse_mode` returns `None`. The kit does not observe the operating system after startup in this flow: a live change of the system appearance reaches an application only when its Slint backend reports it through `Palette.color-scheme`, and only while the application has not written that property.
+
+<h2 id="component-styles">Component styles</h2>
+
+`KitAlert`, `KitToast` and `KitToastHost` have no `theme` property. Each draws every value from a style: a struct built from three shared atoms, `KitPaint` (`fill`, `ink`, `border`), `KitTextStyle` (`family`, `size`, `weight`) and `KitBox` (`padding-inline`, `padding-block`, `gap`, `radius`, `border-width`, `min-height`). The window-level global `KitStyleContext` holds them: `alert` is a `KitAlertStyles` and `toast` a `KitToastStyle`. Their defaults come from the tokens of `KitThemeContext.current`, through `KitStyles.alert-styles(theme)` and `KitStyles.toast-style(theme)`. The other components keep their `theme` property and their recipes.
+
+| Style | Fields |
+| --- | --- |
+| `KitStyleContext.alert.base` | `box`, `paint` and `glyph` (information severity), `dismiss-glyph`, `title`, `message`, `title-ink`, `message-ink`, `copy-gap`, `actions-gap`, `inline-copy-minimum` |
+| `KitStyleContext.alert.success`, `.warning`, `.error` | `paint` (`fill` tints the alert, `border` is its edge, `ink` tints the mark) and `glyph` |
+| `KitStyleContext.toast` | `box`, `paint` (`ink` is the title ink), `shadow`, `dismiss-glyph`, `title`, `message`, `error-ink`, `message-ink`, `copy-gap`, `stack-gap` (between the toasts of a host) |
+
+Start from the kit value and assign the fields you want to change. Do not write a complete style literal: a field added by a later release would be zero.
+
+```slint
+import { KitStyleContext, KitThemeContext, KitThemes, KitAlert, KitButton, AlertSeverity } from "@kit";
+
+export component Example inherits Window {
+    preferred-width: 420px;
+    preferred-height: 220px;
+    in-out property <bool> dark;
+    // The one place that changes the theme: tokens first, then the overrides.
+    public function show(dark: bool) {
+        root.dark = dark;
+        KitStyleContext.use-theme(dark ? KitThemes.dark : KitThemes.light);
+        KitStyleContext.alert.base.box.radius = 12px;
+        KitStyleContext.alert.base.box.border-width = 2px;
+        KitStyleContext.alert.error.paint.border = KitThemeContext.current.text-primary;
+    }
+    init => { root.show(root.dark); }
+    background: KitThemeContext.current.canvas;
+    VerticalLayout {
+        padding: 24px;
+        spacing: 16px;
+        alignment: start;
+        KitAlert { severity: AlertSeverity.error; title: "Upload failed"; message: "The connection was lost."; }
+        KitButton { text: root.dark ? "Light" : "Dark"; activated => { root.show(!root.dark); } }
+    }
+}
+```
+
+**Change the theme in one synchronous function.** A style follows the tokens until one of its fields is assigned. From then on it keeps its values, so a later change of `KitThemeContext.current` does not reach it. `KitStyleContext.reset()` recomputes every style from the current tokens and drops the overrides; `KitStyleContext.use-theme(theme)` sets the tokens and resets in one step. Write one public function that calls `use-theme` and then assigns your overrides, and call it from a callback or from Rust each time the theme, the text scale or a token changes. Do not do this in a `changed` handler: Slint runs it later, and a frame drawn before it shows the new tokens with the previous styles. An application that overrides no style needs none of this: assigning `KitThemeContext.current` is enough.
+
+**From Rust**, call that function (`app.invoke_show(true)`), or read and write a whole style after re-exporting the global from your main Slint file with `export { KitStyleContext }`. A field named `box` is `r#box` in Rust.
+
+```rust
+use slint::ComponentHandle;
+use slint_kit::ui::KitStyleContext;
+
+fn round_alerts(app: &App) {
+    let context = app.global::<KitStyleContext>();
+    let mut alert = context.get_alert();
+    alert.base.r#box.radius = 12.0;
+    context.set_alert(alert);
+}
+```
+
+These three components always draw the window styles: an explicit `theme` on a parent region does not reach an alert or a toast placed inside it.
 
 <h2 id="text-scaling-and-motion">Text scaling and motion</h2>
 

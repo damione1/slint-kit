@@ -151,15 +151,15 @@ add('KitSkeleton','KitSkeleton { theme: root.theme; running: false; height: 22px
 add('KitEmptyState','KitEmptyState { theme: root.theme; title: "No projects yet"; description: "Create a project to start collecting your ideas."; '+button('Create project')+' }',340)
 add('KitTimeline','KitTimeline { theme: root.theme; entries: [{ title: "Project created", description: "Elliot opened the workspace.", metadata: "09:00" }, { title: "Research shared", description: "Darlene added the interview notes.", metadata: "09:30" }, { title: "Ready for review", description: "The team can leave feedback.", metadata: "10:15" }]; }',390)
 add('KitSteps','KitSteps { theme: root.theme; entries: [{ token: 11, label: "Account", state: StepState.complete }, { token: 23, label: "Workspace", state: StepState.current }, { token: 38, label: "Invite team", state: StepState.pending }]; }',330)
-add('KitAlert','KitAlert { theme: root.theme; severity: AlertSeverity.success; title: "Changes saved"; message: "Your team can now see the updated project."; dismissible: true; dismissed => { root.status = "Dismiss requested"; } }',280)
+add('KitAlert','KitAlert { severity: AlertSeverity.success; title: "Changes saved"; message: "Your team can now see the updated project."; dismissible: true; dismissed => { root.status = "Dismiss requested"; } }',280)
 add('KitSpinner','HorizontalLayout { alignment: start; spacing: 16px; KitSpinner { theme: root.theme; running: false; label: "Loading projects"; } '+txt('Loading projects…')+' }')
 add('KitProgress','KitProgress { theme: root.theme; label: "Uploading documents · 65%"; value: 0.65; }')
 add('KitRadialProgress','KitRadialProgress { theme: root.theme; label: "Upload progress"; value: 0.72; }')
 for name in ['KitTooltip','KitTooltipLayer']:
     add(name,'KitTooltip { theme: root.theme; text: "Create a new project in this workspace."; target-focused: true; viewport-width: root.width; viewport-height: root.height; '+button('New project')+' }',320)
 entry='{ token: 11, title: "Project archived", message: "Your notes are safely stored.", action-label: "Undo", severity: AlertSeverity.success, dismissible: true }'
-add('KitToast','KitToast { theme: root.theme; entry: '+entry+'; action(token) => { root.status = "Undo requested"; } }',300)
-add('KitToastHost','KitToastHost { theme: root.theme; entries: ['+entry+', { token: 23, title: "Invite sent", message: "Darlene can now join the workspace.", action-label: "", severity: AlertSeverity.information, dismissible: true }]; }',440)
+add('KitToast','KitToast { entry: '+entry+'; action(token) => { root.status = "Undo requested"; } }',300)
+add('KitToastHost','KitToastHost { entries: ['+entry+', { token: 23, title: "Invite sent", message: "Darlene can now join the workspace.", action-label: "", severity: AlertSeverity.information, dismissible: true }]; }',440)
 add('KitCollapse','KitCollapse { theme: root.theme; title: "What happens after I publish?"; expanded: true; '+txt('Your team receives a notification and can review the latest version.')+' }',300)
 add('KitAccordion','KitAccordion { theme: root.theme; rows: [{ item: { token: 11, generation: 1, label: "Project permissions", description: "Members can read and edit all project notes.", disabled: false }, expanded: true }, { item: { token: 23, generation: 1, label: "Notification settings", description: "Choose how you receive updates.", disabled: false }, expanded: false }]; state: '+state+'; }',350)
 add('KitBreadcrumbs','KitBreadcrumbs { theme: root.theme; rows: [{ token: 11, generation: 1, label: "Workspace", disabled: false }, { token: 23, generation: 1, label: "Projects", disabled: false }, { token: 38, generation: 1, label: "Field notes", disabled: false }]; }')

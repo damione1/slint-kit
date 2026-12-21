@@ -1,0 +1,87 @@
+// SPDX-License-Identifier: GPL-3.0-or-later
+// A hand copy of the kit's `KitAlert`, owned by the application. The body is the
+// kit source unchanged: only the component name and the import line differ.
+import { AlertActions, AlertSeverity, ControlSize, IconGlyph, KitAlertTone, KitIcon, KitIconButton, KitStrings, KitStyleContext, KitStyles } from "@kit";
+
+export component LocalAlert inherits Rectangle {
+    in property <AlertSeverity> severity: AlertSeverity.information;
+    in property <string> title;
+    in property <string> message;
+    // Replaces the mark of the severity; the style still tints it.
+    in property <IconGlyph> glyph: root.tone.glyph;
+    in property <bool> dismissible;
+    // false draws a tinted banner without an edge.
+    in property <bool> bordered: true;
+    in property <AlertActions> actions-placement: AlertActions.below;
+    // A message without a title is the alert's primary copy.
+    in property <color> message-ink: root.title == "" ? KitStyleContext.alert.base.title-ink : KitStyleContext.alert.base.message-ink;
+    in property <length> message-size: KitStyleContext.alert.base.message.size;
+    in property <string> dismiss-label: KitStrings.dismiss-label-template.replace-all("{title}", root.title);
+    callback dismissed();
+    // Measure wrapped copy at the allocated width, including when this component
+    // lives inside a conditional layout. An unconstrained row's preferred height
+    // measures its copy at minimum width and leaves unused space below the alert.
+    private property <KitAlertTone> tone: KitStyles.alert-tone(KitStyleContext.alert, root.severity);
+    in property <length> inset: KitStyleContext.alert.base.box.padding-inline;
+    // An explicit inset keeps the difference the style sets between its two axes.
+    private property <length> inset-block: root.inset + KitStyleContext.alert.base.box.padding-block - KitStyleContext.alert.base.box.padding-inline;
+    in property <length> corner-radius: KitStyleContext.alert.base.box.radius;
+    private property <length> gap: KitStyleContext.alert.base.box.gap;
+    private property <length> trailing-space: root.dismissible ? dismiss.width + root.gap : 0px;
+    private property <bool> inline-actions: root.actions-placement != AlertActions.below && actions.preferred-width > 0px
+        && root.width - 2 * root.inset - icon.width - 2 * root.gap - root.trailing-space - actions.preferred-width >= KitStyleContext.alert.base.inline-copy-minimum;
+    private property <length> action-gap: KitStyleContext.alert.base.actions-gap;
+    private property <length> row-height: max(copy.preferred-height, icon.height, root.inline-actions ? actions.preferred-height : 0px);
+    // Centres the copy and its mark against taller inline actions.
+    private property <length> copy-offset: root.inline-actions ? (root.row-height - max(copy.preferred-height, icon.height)) / 2 : 0px;
+    preferred-height: max(2 * root.inset-block + root.row-height, root.dismissible ? dismiss.height : 0px, KitStyleContext.alert.base.box.min-height);
+    min-height: self.preferred-height;
+    min-width: 2 * root.inset + icon.width + root.gap + root.trailing-space;
+    background: root.tone.paint.fill;
+    border-width: root.bordered ? KitStyleContext.alert.base.box.border-width : 0px; border-color: root.tone.paint.border;
+    border-radius: root.corner-radius; vertical-stretch: 0;
+    accessible-role: groupbox; accessible-label: root.title != "" ? root.title : root.message; accessible-live-region: root.severity == AlertSeverity.error ? assertive : polite;
+    icon := KitIcon {
+        x: root.inset; y: root.inset-block + root.copy-offset;
+        glyph: root.glyph;
+        ink: root.tone.paint.ink;
+    }
+    copy := VerticalLayout {
+        x: icon.x + icon.width + root.gap; y: root.inset-block + root.copy-offset;
+        private property <length> room: max(0px, root.width - self.x - root.inset - root.trailing-space - (root.inline-actions ? actions.preferred-width + root.gap : 0px));
+        width: root.inline-actions && root.actions-placement == AlertActions.inline
+            ? min(self.room, max(title-measure.preferred-width, message-measure.preferred-width)) : self.room;
+        height: self.preferred-height;
+        spacing: 0px; alignment: start;
+        words := VerticalLayout {
+            spacing: KitStyleContext.alert.base.copy-gap; alignment: start;
+            if root.title != "": Text { width: parent.width; height: self.preferred-height; text: root.title; color: KitStyleContext.alert.base.title-ink; font-family: KitStyleContext.alert.base.title.family; font-size: KitStyleContext.alert.base.title.size; font-weight: KitStyleContext.alert.base.title.weight; wrap: word-wrap; }
+            if root.message != "": Text { width: parent.width; height: self.preferred-height; text: root.message; color: root.message-ink; font-family: KitStyleContext.alert.base.message.family; font-size: root.message-size; font-weight: KitStyleContext.alert.base.message.weight; wrap: word-wrap; }
+        }
+        // Room for actions placed below; zero tall without them, so an alert
+        // without actions keeps its measured height.
+        Rectangle {
+            height: !root.inline-actions && actions.preferred-height > 0px ? actions.preferred-height + root.action-gap : 0px;
+        }
+    }
+    actions := HorizontalLayout {
+        x: root.inline-actions ? copy.x + copy.width + root.gap : copy.x;
+        y: root.inline-actions ? root.inset-block + (root.row-height - self.preferred-height) / 2 : copy.y + words.preferred-height + root.action-gap;
+        width: root.inline-actions ? self.preferred-width : copy.width;
+        height: self.preferred-height;
+        spacing: root.action-gap; alignment: start;
+        @children
+    }
+    title-measure := Text { x: 0px; y: 0px; width: 0px; height: 0px; visible: false; accessible-role: none; text: root.title; font-family: KitStyleContext.alert.base.title.family; font-size: KitStyleContext.alert.base.title.size; font-weight: KitStyleContext.alert.base.title.weight; }
+    message-measure := Text { x: 0px; y: 0px; width: 0px; height: 0px; visible: false; accessible-role: none; text: root.message; font-family: KitStyleContext.alert.base.message.family; font-size: root.message-size; font-weight: KitStyleContext.alert.base.message.weight; }
+    dismiss := KitIconButton {
+        width: self.preferred-width; height: self.preferred-height;
+        // Centred on the first line, so the target never adds to a one-line alert.
+        x: root.width - self.width - root.inset;
+        y: max(0px, root.inset-block + root.copy-offset - (self.height - icon.height) / 2);
+        visible: root.dismissible; disabled: !root.dismissible;
+        control-size: ControlSize.compact;
+        glyph: KitStyleContext.alert.base.dismiss-glyph; accessible-name: root.dismiss-label;
+        activated => { root.dismissed(); }
+    }
+}
