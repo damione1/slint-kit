@@ -709,7 +709,7 @@ export component KitDatePicker inherits Rectangle {
                 disabled: root.access != FieldAccess.editable || root.trigger-style == DatePickerTrigger.none; activated => { if (!root.open) { root.opened-from-trigger = true; } root.open = !root.open; }
                 if root.trigger-style == DatePickerTrigger.icon-button: KitIcon {
                     theme: root.theme; control-size: root.control-size; glyph: LucideIcons.calendar();
-                    x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
+                    x: (trigger.width - 2 * trigger.padding-inline - self.width) / 2; y: (trigger.height - 2 * trigger.padding-block - self.height) / 2;
                     ink: trigger.disabled ? trigger.recipe.disabled-foreground : trigger.recipe.foreground;
                 }
             }
