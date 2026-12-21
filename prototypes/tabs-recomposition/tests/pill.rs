@@ -14,3 +14,6 @@ mod composite_accessibility;
 
 #[path = "shared/reveal.rs"]
 mod reveal;
+
+#[path = "shared/forwards.rs"]
+mod forwards;
