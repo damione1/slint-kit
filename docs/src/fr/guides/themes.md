@@ -40,7 +40,7 @@ Les conteneurs de défilement thémés réservent un espace stable sur chaque ax
 
 Le défilement au clavier est optionnel. `KitScrollArea.focusable: true` fait du viewport un arrêt de tabulation avec l’anneau de focus encastré du thème ; donnez-lui un `label`. Flèches, Page précédente/suivante, Espace (Maj+Espace inverse), Début et Fin le font défiler, tout comme les touches que le contenu focalisé ne traite pas. Choisissez `axes: ScrollAxes.horizontal` ou `.both` pour un contenu horizontal ou à deux axes, `scroll-to-end()` pour aller à la fin, et lisez `at-start`, `at-end` et `edge-reached(ScrollEdge)` pour le chargement infini ou les ombres de défilement.
 
-Chaque composant prend par défaut `KitThemeContext.current`, initialisé à `KitThemes.light`. Affectez-le une fois pour définir la présentation de la fenêtre. Un `theme` explicite remplace celui du composant et de ses contrôles internes. Les enfants fournis par l’application via `@children` gardent leurs propres valeurs par défaut : transmettez le thème du parent lors de leur composition. Pour changer le défaut depuis Rust, réexportez `KitThemeContext` du fichier Slint principal, puis appelez `KitThemeContext::get(&window).set_current(theme)`.
+Chaque composant prend par défaut `KitThemeContext.current`, initialisé à `KitThemes.light`. Affectez-le une fois pour définir la présentation de la fenêtre. Un `theme` explicite remplace celui du composant et de ses contrôles internes. `KitAlert`, `KitToast` et `KitToastHost` n’ont pas de propriété `theme` : ils dessinent les [styles de composant](#styles-de-composant) de la fenêtre. Les enfants fournis par l’application via `@children` gardent leurs propres valeurs par défaut : transmettez le thème du parent lors de leur composition. Pour changer le défaut depuis Rust, réexportez `KitThemeContext` du fichier Slint principal, puis appelez `KitThemeContext::get(&window).set_current(theme)`.
 
 `ButtonIntent` propose `primary`, `secondary`, `outline`, `quiet`, `destructive`, `success`, `warning`, `information` et `link`. `secondary` est une surface neutre remplie, `outline` un contrôle transparent bordé et `quiet` un contrôle sans bordure. Le retour utilisateur utilise des enums de sévérité et de ton. Choisissez l’état selon son sens, puis laissez le thème fournir la couleur. Accompagnez une bordure d’erreur d’un message et d’un libellé accessibles.
 
@@ -217,7 +217,7 @@ export component Example inherits Window {
 
 Si la fenêtre pilote aussi des contrôles std-widgets, affectez `Palette.color-scheme` à partir de `dark` après avoir mémorisé la valeur du système, comme le fait la vitrine. Le bouton de thème de la vitrine alterne clair, sombre et système ; essayez-le en natif (`cargo run -p kit-showcase`) et dans l’aperçu navigateur.
 
-**Remplacer des jetons à l’exécution.** Un thème est une simple valeur. Copiez un thème fourni, changez les jetons voulus et affectez le résultat à `KitThemeContext.current` (ou à la propriété `theme` d’un sous-arbre). Une couleur d’accent de marque change `accent`, ses tons de survol et d’appui, et la couleur de l’anneau de focus. Appliquez de nouveau le remplacement à chaque changement de mode, car `resolve` renvoie le thème fourni sans lui.
+**Remplacer des jetons à l’exécution.** Un thème est une simple valeur. Copiez un thème fourni, changez les jetons voulus et affectez le résultat à `KitThemeContext.current` (ou à la propriété `theme` d’un sous-arbre). Une couleur d’accent de marque change `accent`, ses tons de survol et d’appui, et la couleur de l’anneau de focus. Appliquez de nouveau le remplacement à chaque changement de mode, car `resolve` renvoie le thème fourni sans lui. Une application qui surcharge aussi des [styles de composant](#styles-de-composant) change plutôt ses jetons par sa propre fonction de thème synchrone.
 
 ```rust
 use slint_kit::ui::{KitThemeContext, KitThemes, ThemeMode};
@@ -267,6 +267,63 @@ fn parse_mode(name: &str) -> Option<ThemeMode> {
 Utilisez `ThemeMode::System` quand rien n’est stocké ou que `parse_mode` renvoie `None`. Dans ce flux, le kit n’observe pas le système après le démarrage : un changement en direct de l’apparence du système n’atteint l’application que si son backend Slint le signale par `Palette.color-scheme`, et seulement tant que l’application n’a pas écrit cette propriété.
 
 <span id="text-scaling-and-motion"></span>
+<h2 id="styles-de-composant">Styles de composant</h2>
+
+`KitAlert`, `KitToast` et `KitToastHost` n’ont pas de propriété `theme`. Chacun lit toutes les valeurs qu’il dessine dans un style : une structure construite à partir de trois atomes partagés, `KitPaint` (`fill`, `ink`, `border`), `KitTextStyle` (`family`, `size`, `weight`) et `KitBox` (`padding-inline`, `padding-block`, `gap`, `radius`, `border-width`, `min-height`). Le global de fenêtre `KitStyleContext` les contient : `alert` est un `KitAlertStyles` et `toast` un `KitToastStyle`. Leurs valeurs par défaut viennent des jetons de `KitThemeContext.current`, par `KitStyles.alert-styles(theme)` et `KitStyles.toast-style(theme)`. Les autres composants gardent leur propriété `theme` et leurs recettes.
+
+| Style | Champs |
+| --- | --- |
+| `KitStyleContext.alert.base` | `box`, `paint` et `glyph` (sévérité information), `dismiss-glyph`, `title`, `message`, `title-ink`, `message-ink`, `copy-gap`, `actions-gap`, `inline-copy-minimum` |
+| `KitStyleContext.alert.success`, `.warning`, `.error` | `paint` (`fill` teinte l’alerte, `border` est son bord, `ink` teinte la marque) et `glyph` |
+| `KitStyleContext.toast` | `box`, `paint` (`ink` est l’encre du titre), `shadow`, `dismiss-glyph`, `title`, `message`, `error-ink`, `message-ink`, `copy-gap`, `stack-gap` (entre les toasts d’un hôte) |
+
+Partez de la valeur du kit et affectez les champs à changer. N’écrivez pas un littéral de style complet : un champ ajouté par une version ultérieure vaudrait zéro.
+
+```slint
+import { KitStyleContext, KitThemeContext, KitThemes, KitAlert, KitButton, AlertSeverity } from "@kit";
+
+export component Example inherits Window {
+    preferred-width: 420px;
+    preferred-height: 220px;
+    in-out property <bool> dark;
+    // Le seul endroit qui change le thème : les jetons d’abord, puis les surcharges.
+    public function show(dark: bool) {
+        root.dark = dark;
+        KitStyleContext.use-theme(dark ? KitThemes.dark : KitThemes.light);
+        KitStyleContext.alert.base.box.radius = 12px;
+        KitStyleContext.alert.base.box.border-width = 2px;
+        KitStyleContext.alert.error.paint.border = KitThemeContext.current.text-primary;
+    }
+    init => { root.show(root.dark); }
+    background: KitThemeContext.current.canvas;
+    VerticalLayout {
+        padding: 24px;
+        spacing: 16px;
+        alignment: start;
+        KitAlert { severity: AlertSeverity.error; title: "Échec du téléversement"; message: "La connexion a été perdue."; }
+        KitButton { text: root.dark ? "Clair" : "Sombre"; activated => { root.show(!root.dark); } }
+    }
+}
+```
+
+**Changez de thème dans une seule fonction synchrone.** Un style suit les jetons jusqu’à ce qu’un de ses champs soit affecté. Il garde ensuite ses valeurs : un changement ultérieur de `KitThemeContext.current` ne l’atteint plus. `KitStyleContext.reset()` recalcule tous les styles à partir des jetons courants et abandonne les surcharges ; `KitStyleContext.use-theme(theme)` règle les jetons et réinitialise en une étape. Écrivez une fonction publique qui appelle `use-theme` puis affecte vos surcharges, et appelez-la depuis un rappel ou depuis Rust à chaque changement de thème, d’échelle du texte ou de jeton. Ne le faites pas dans un gestionnaire `changed` : Slint l’exécute plus tard, et une image dessinée avant lui montre les nouveaux jetons avec les styles précédents. Une application qui ne surcharge aucun style n’a besoin de rien de tout cela : affecter `KitThemeContext.current` suffit.
+
+**Depuis Rust**, appelez cette fonction (`app.invoke_show(true)`), ou lisez et écrivez un style entier après avoir réexporté le global depuis votre fichier Slint principal avec `export { KitStyleContext }`. Un champ nommé `box` s’écrit `r#box` en Rust.
+
+```rust
+use slint::ComponentHandle;
+use slint_kit::ui::KitStyleContext;
+
+fn round_alerts(app: &App) {
+    let context = app.global::<KitStyleContext>();
+    let mut alert = context.get_alert();
+    alert.base.r#box.radius = 12.0;
+    context.set_alert(alert);
+}
+```
+
+Ces trois composants dessinent toujours les styles de la fenêtre : un `theme` explicite sur une région parente n’atteint pas une alerte ou un toast placé à l’intérieur.
+
 <h2 id="agrandissement-du-texte-et-mouvement">Agrandissement du texte et mouvement</h2>
 
 Pour un texte à 200 %, copiez un thème et réglez `text-scale` sur `2`. Laissez grandir le texte et les contrôles plutôt que de les couper dans un contenu de hauteur fixe.

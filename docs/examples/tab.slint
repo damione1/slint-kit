@@ -1,0 +1,63 @@
+import { InterFont } from "@kit-fonts/inter.slint";
+// SPDX-License-Identifier: GPL-3.0-or-later
+import { KitTabList, KitTabStrip, KitTab, KitCard, KitThemes, OptionRecipe, ControlSize, OptionRow, KitTheme } from "@kit";
+
+// Each tab keeps its states and its accessibility node; its fill, radius and label ink are free.
+component PillTabs inherits KitTabList {
+    in property <ControlSize> control-size: ControlSize.medium;
+    private property <OptionRecipe> paint: KitThemes.option-recipe(root.theme, root.control-size);
+    min-height: strip.min-height;
+    preferred-height: strip.preferred-height;
+    min-width: strip.min-width;
+    preferred-width: strip.preferred-width;
+    Rectangle {
+        y: 0px; height: strip.min-height;
+        border-radius: self.height / 2;
+        background: root.theme.surface-inset;
+    }
+    strip := KitTabStrip {
+        view: root.view; theme: root.theme; control-size: root.control-size;
+        scroll-bar: false;
+        for index in root.rows.length: tab := KitTab {
+            view: root.view; index: index; viewport-extent: strip.viewport-extent;
+            theme: root.theme; control-size: root.control-size;
+            border-radius: self.height / 2;
+            background: self.selected ? root.theme.accent : self.pressed ? root.paint.pressed-fill
+                : self.hovered || self.active ? root.paint.hover-fill : transparent;
+            label-ink: self.selected ? root.theme.on-accent : root.theme.text-primary;
+            // The three forwards hand the tab back to its strip and its list.
+            reveal(start, extent) => { strip.reveal-tab(start, extent); }
+            key-event(event) => { return root.tab-key(event); }
+            activate(token, generation) => { root.tab-activate(token, generation); }
+        }
+    }
+}
+
+export component Example inherits Window {
+    in-out property <string> status;
+    default-font-family: InterFont.family;
+    title: "KitTab example";
+    preferred-width: 520px;
+    preferred-height: 300px;
+    max-width: 100000px;
+    max-height: 100000px;
+    background: root.theme.canvas;
+    out property <bool> keyboard-focused: control.has-focus;
+    in-out property <KitTheme> theme: KitThemes.light;
+    in-out property <bool> interactive: true;
+    in property <[OptionRow]> options: [{ token: 11, generation: 1, label: "Overview", description: "", disabled: false }, { token: 25, generation: 1, label: "Activity", description: "", disabled: false }, { token: 39, generation: 1, label: "Settings", description: "", disabled: false }];
+    VerticalLayout {
+        padding: 24px;
+        spacing: 16px;
+        alignment: start;
+        Text { text: "Studio workspace"; color: root.theme.text-primary; font-size: 22px * root.theme.text-scale; font-weight: 600; }
+        control := PillTabs {
+            interactive: root.interactive; theme: root.theme; options: root.options; selected: { present: true, token: 11 };
+            chosen(row) => { root.status = "Chosen: " + row.label; }
+        }
+        KitCard { theme: root.theme;
+            Text { text: control.selected.token == 11 ? "Research is complete and the prototypes are ready for review." : control.selected.token == 25 ? "Elliot shared the updated prototypes today." : "Your choices stay with this workspace."; color: root.theme.text-primary; font-size: 14px * root.theme.text-scale; wrap: word-wrap; }
+        }
+        result := Text { text: "Selected: " + control.selected-label; color: root.theme.text-secondary; }
+    }
+}

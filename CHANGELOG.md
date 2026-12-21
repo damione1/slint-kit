@@ -1,5 +1,19 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- **Breaking:** `KitAlert`, `KitToast` and `KitToastHost` no longer have a `theme` property. Remove the `theme:` binding from these three components. They draw from the new window-level `KitStyleContext`, whose defaults follow `KitThemeContext.current`: an application that themed them through the instance must assign `KitThemeContext.current` (or call `KitStyleContext.use-theme(theme)`), and a region with its own theme no longer reaches an alert or a toast inside it. The message of an alert and of a toast now sets its font weight to the theme's `weight-regular`.
+- Added component styles. `KitStyleContext.alert` (`KitAlertStyles`) and `KitStyleContext.toast` (`KitToastStyle`) hold every value these components draw, built from the shared atoms `KitPaint`, `KitTextStyle` and `KitBox`, with `KitAlertTone` for a severity. Assign fields to restyle every alert or toast of the window without a kit change; `KitStyles.alert-styles(theme)` and `KitStyles.toast-style(theme)` compute the defaults, `reset()` recomputes them and `use-theme(theme)` sets the tokens and resets. A style keeps its values once a field is assigned, so change the theme in one synchronous function rather than in a `changed` handler. See [Component styles](https://slint-kit.dev/guides/themes/#component-styles).
+- Added the public parts of the tab bar: `KitTabList` (selection, keyboard, focus and accessibility, no drawing), `KitTabStrip` (the scrolling row or column, with `scroll-bar` to hide the bar and its gutter) and `KitTab`, with the `TabListView` struct they share. `KitTabs` keeps its interface and is now their default assembly, so an application can rebuild underline, pill or other tabs with the kit's keyboard and selection behavior.
+
+### Modifié
+
+- **Changement incompatible :** `KitAlert`, `KitToast` et `KitToastHost` n'ont plus de propriété `theme`. Retirez la liaison `theme:` de ces trois composants. Ils dessinent depuis le nouveau global de fenêtre `KitStyleContext`, dont les valeurs par défaut suivent `KitThemeContext.current` : une application qui les thématisait par l'instance doit affecter `KitThemeContext.current` (ou appeler `KitStyleContext.use-theme(theme)`), et une région dotée de son propre thème n'atteint plus une alerte ou un toast placé à l'intérieur. Le message d'une alerte et d'un toast fixe désormais sa graisse à `weight-regular` du thème.
+- Ajout des styles de composant. `KitStyleContext.alert` (`KitAlertStyles`) et `KitStyleContext.toast` (`KitToastStyle`) contiennent toutes les valeurs dessinées par ces composants, construites à partir des atomes partagés `KitPaint`, `KitTextStyle` et `KitBox`, avec `KitAlertTone` pour une sévérité. Affectez des champs pour restyler toutes les alertes ou tous les toasts de la fenêtre sans modifier le kit ; `KitStyles.alert-styles(theme)` et `KitStyles.toast-style(theme)` calculent les valeurs par défaut, `reset()` les recalcule et `use-theme(theme)` règle les jetons puis réinitialise. Un style garde ses valeurs dès qu'un champ est affecté : changez donc de thème dans une seule fonction synchrone plutôt que dans un gestionnaire `changed`. Voir [Styles de composant](https://slint-kit.dev/fr/guides/themes/#styles-de-composant).
+- Ajout des parties publiques de la barre d'onglets : `KitTabList` (sélection, clavier, focus et accessibilité, sans dessin), `KitTabStrip` (la ligne ou la colonne défilante, avec `scroll-bar` pour masquer la barre et sa gouttière) et `KitTab`, avec la structure `TabListView` qu'ils partagent. `KitTabs` garde son interface et devient leur assemblage par défaut : une application peut reconstruire des onglets soulignés, en pilule ou autres avec le comportement clavier et de sélection du kit.
+
 ## 0.10.2
 
 ### Fixed

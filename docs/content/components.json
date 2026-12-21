@@ -42,8 +42,8 @@
   "KitAlert": {
     "fr": {
       "summary": "Message contextualisé de résultat, d’information ou d’erreur.",
-      "usage": "Définissez `severity: AlertSeverity.information`, `.success`, `.warning` ou `.error`, avec un titre explicite. Activez `dismissible` et traitez `dismissed` pour retirer le message dans l’état propriétaire. Placez des `KitButton` en enfants pour des actions sous le message (par exemple Réessayer ou Détails) ; passez `glyph` pour remplacer la marque de sévérité.",
-      "behavior": "Le composant ne se ferme pas lui-même. Le rôle accessible utilise une annonce polie, ou assertive pour une erreur, selon la prise en charge réelle du backend. Un `title` vide ne dessine pas de titre et le message nomme l’alerte. Les enfants gardent leur focus et leurs rappels, et une alerte sans enfant garde sa hauteur mesurée.",
+      "usage": "Définissez `severity: AlertSeverity.information`, `.success`, `.warning` ou `.error`, avec un titre explicite. Activez `dismissible` et traitez `dismissed` pour retirer le message dans l’état propriétaire. Placez des `KitButton` en enfants pour des actions sous le message (par exemple Réessayer ou Détails) ; passez `glyph` pour remplacer la marque de sévérité. L’alerte n’a pas de propriété `theme` : elle dessine depuis `KitStyleContext.alert`, qui suit `KitThemeContext.current`. Changez son rayon, ses marges, ses écarts, ses styles de texte ou les couleurs d’une sévérité pour toute la fenêtre en affectant les champs de ce style.",
+      "behavior": "Le composant ne se ferme pas lui-même. Le rôle accessible utilise une annonce polie, ou assertive pour une erreur, selon la prise en charge réelle du backend. Un `title` vide ne dessine pas de titre et le message nomme l’alerte. Les enfants gardent leur focus et leurs rappels, et une alerte sans enfant garde sa hauteur mesurée. Chaque valeur dessinée vient du style d’alerte. Dès qu’un champ du style est affecté, le style garde ses valeurs jusqu’à `KitStyleContext.reset()` : changez de thème dans une seule fonction synchrone qui appelle `KitStyleContext.use-theme(theme)` puis réaffecte les surcharges.",
       "related": [
         "KitToast",
         "KitFieldError"
@@ -60,12 +60,12 @@
           "default": "KitStrings.dismiss-label-template ({title} = title)"
         },
         "glyph": {
-          "effect": "Icône dessinée dans la marque de l’alerte ; la recette de sévérité la teinte toujours.",
-          "default": "icône du thème pour la sévérité"
+          "effect": "Icône dessinée dans la marque de l’alerte ; le style d’alerte la teinte toujours.",
+          "default": "glyphe du style d’alerte pour la sévérité"
         },
         "message-size": {
           "effect": "Taille du texte du message.",
-          "default": "taille du texte des contrôles."
+          "default": "`message.size` du style d’alerte."
         },
         "actions-placement": {
           "effect": "`AlertActions.trailing` place les actions au bord de fin et `AlertActions.inline` juste après le texte ; les deux reviennent dessous quand la place manque.",
@@ -76,8 +76,8 @@
     },
     "en": {
       "summary": "Contextual message for a result, information or error.",
-      "usage": "Set `severity: AlertSeverity.information`, `.success`, `.warning` or `.error`, with an explicit heading. Enable `dismissible` and handle `dismissed` to remove the message in owning state. Place `KitButton`s as children for actions under the message (for example Retry or Details); pass `glyph` to replace the severity mark.",
-      "behavior": "The component does not close itself. Its accessibility role requests a polite announcement, or assertive for errors, subject to actual backend support. An empty `title` draws no heading and the message names the alert. Children keep their own focus and callbacks, and an alert without children keeps its measured height.",
+      "usage": "Set `severity: AlertSeverity.information`, `.success`, `.warning` or `.error`, with an explicit heading. Enable `dismissible` and handle `dismissed` to remove the message in owning state. Place `KitButton`s as children for actions under the message (for example Retry or Details); pass `glyph` to replace the severity mark. The alert has no `theme` property: it draws from `KitStyleContext.alert`, which follows `KitThemeContext.current`. Change its radius, insets, gaps, text styles or severity paints for the whole window by assigning fields of that style.",
+      "behavior": "The component does not close itself. Its accessibility role requests a polite announcement, or assertive for errors, subject to actual backend support. An empty `title` draws no heading and the message names the alert. Children keep their own focus and callbacks, and an alert without children keeps its measured height. Every drawn value comes from the alert style. Once a field of the style is assigned, the style keeps its values until `KitStyleContext.reset()`: change the theme through one synchronous function that calls `KitStyleContext.use-theme(theme)` and then assigns the overrides again.",
       "related": [
         "KitToast",
         "KitFieldError"
@@ -94,12 +94,12 @@
           "default": "KitStrings.dismiss-label-template ({title} = title)"
         },
         "glyph": {
-          "effect": "Icon drawn in the alert mark; the severity recipe still tints it.",
-          "default": "theme icon for the severity"
+          "effect": "Icon drawn in the alert mark; the alert style still tints it.",
+          "default": "glyph of the alert style for the severity"
         },
         "message-size": {
           "effect": "Text size of the message.",
-          "default": "control text size."
+          "default": "`message.size` of the alert style."
         },
         "actions-placement": {
           "effect": "`AlertActions.trailing` puts the actions at the trailing edge and `AlertActions.inline` right after the copy; both fall back below when narrow.",
@@ -9762,12 +9762,15 @@
   "KitTabs": {
     "fr": {
       "summary": "Barre d’onglets contrôlée séparant le focus de la destination sélectionnée.",
-      "usage": "Fournissez `options` avec `Choices<K>::model()`, liez éventuellement `selected`, puis traitez `chosen(OptionRow)`. Appelez `slint_kit::install` une fois par fenêtre ; `Choices::accept` valide le callback et retourne sa clé métier. Chaque instance possède son ouverture, son focus, sa navigation et sa sélection.",
+      "usage": "Fournissez `options` avec `Choices<K>::model()`, liez éventuellement `selected`, puis traitez `chosen(OptionRow)`. Appelez `slint_kit::install` une fois par fenêtre ; `Choices::accept` valide le callback et retourne sa clé métier. Chaque instance possède son ouverture, son focus, sa navigation et sa sélection. `KitTabs` est l’assemblage par défaut de `KitTabList`, `KitTabStrip` et `KitTab` : recomposez-le à partir de ces parties quand le dessin ou la disposition des onglets doit différer.",
       "behavior": "Le clavier ignore les choix désactivés et conserve les clés stables après filtrage ou réordonnancement. `activation` vaut `TabActivation.manual` par défaut (Gauche/Droite/Début/Fin déplacent le focus itinérant et Entrée/Espace sélectionne) ou `TabActivation.automatic` (la navigation sélectionne aussi l’onglet actif en mode modifiable). `flow` hérite de `theme.direction` (inversant l’ordre horizontal et les flèches Gauche/Droite en `ChoiceFlow.right-to-left`), `wrap` (`true` par défaut) contrôle le bouclage aux bornes et `typeahead-timeout-ms` vaut 700 par défaut. `Ownership.local` accepte immédiatement le choix ; `.controlled` l’émet puis attend l’acquittement de `selected` par l’hôte. Les générations rejettent les gestes périmés. Les propriétés `rows` et `state` restent disponibles pour une projection contrôlée explicite. Les aperçus Slint seuls de l’éditeur/viewer affichent les options déclarées sans Rust. Filtrage, navigation et acceptation nécessitent toujours `install(&window)`. Voir les [limites des aperçus](../../guides/editor/#apercus-statiques-et-services-rust). Les hooks clavier publics renvoient l’enum commune KitKeyResult : KitKeyResult.accept pour traiter la touche, .reject pour préserver le comportement intégré. Rust utilise slint_kit::ui::KitKeyResult::{Accept, Reject} sans API privée Slint. Gauche/Droite suivent flow ; Début/Fin restent disponibles. Haut/Bas (Gauche/Droite quand `orientation` est verticale), pages, Échap et raccourcis Contrôle/Alt/Méta sont laissés au parent. En activation automatique, flèches et préfixe optionnel proposent la sélection ; en ownership controlled, le panneau attend la confirmation du propriétaire. Composez KitTabPanel avec state et une référence de la même source Choices. Un nouvel élément actif annule l’ancienne destination de défilement, même si le nouvel élément est déjà visible : les inversions rapides au clavier gardent l’élément actif à l’écran. Au montage ou au remontage, la barre révèle l’onglet désigné par la sélection contrôlée et son indicateur dès que leurs dimensions sont connues, sans prendre le focus ni émettre `chosen`. Vous pouvez ensuite faire défiler la barre librement. En mode manuel, le défilement au clavier suit l’onglet actif même si un autre onglet reste sélectionné.",
       "related": [
         "KitMenuBar",
         "KitNavigationAction",
-        "KitTabPanel"
+        "KitTabPanel",
+        "KitTabList",
+        "KitTabStrip",
+        "KitTab"
       ],
       "label": "Onglets",
       "seoTitle": "Onglets pour Slint",
@@ -9801,12 +9804,15 @@
     },
     "en": {
       "summary": "Controlled tab bar separating focus from the selected destination.",
-      "usage": "Pass `options` from `Choices<K>::model()`, optionally bind `selected`, and handle `chosen(OptionRow)`. Call `slint_kit::install` once per window; `Choices::accept` validates the callback and returns its domain key. Opening, focus, navigation and selection belong to each instance.",
+      "usage": "Pass `options` from `Choices<K>::model()`, optionally bind `selected`, and handle `chosen(OptionRow)`. Call `slint_kit::install` once per window; `Choices::accept` validates the callback and returns its domain key. Opening, focus, navigation and selection belong to each instance. `KitTabs` is the default assembly of `KitTabList`, `KitTabStrip` and `KitTab`: rebuild it from these parts when the drawing or the layout of the tabs must differ.",
       "behavior": "Keyboard navigation skips disabled choices and retains stable keys through filtering and reordering. `activation` defaults to `TabActivation.manual` (Left/Right/Home/End move roving focus and Enter/Space selects) or `TabActivation.automatic` (roving navigation also selects the active tab while editable). `flow` inherits `theme.direction` (reversing horizontal tab order and Left/Right arrows in `ChoiceFlow.right-to-left`), `wrap` (`true` by default) controls wrap-around at bounds, and `typeahead-timeout-ms` defaults to 700. `Ownership.local` accepts a choice immediately; `.controlled` emits it and waits for the host to acknowledge `selected`. Source generations reject stale gestures. Existing `rows` and `state` properties remain available for explicit controlled projections. Pure-Slint editor/viewer previews show declarative options without Rust. Filtering, navigation and acceptance still require `install(&window)`. See the [preview limits](../../guides/editor/#static-previews-and-rust-services). Public keyboard hooks return the shared KitKeyResult enum: KitKeyResult.accept consumes the key, .reject preserves built-in behavior. Rust uses slint_kit::ui::KitKeyResult::{Accept, Reject} without private Slint APIs. Left/Right follow flow; Home/End remain available. Up/Down (Left/Right when `orientation` is vertical), page keys, Escape and Control/Alt/Meta chords reach the parent. Automatic activation proposes selection for arrow and optional prefix navigation; with controlled ownership the panel waits for acknowledgment. Compose KitTabPanel with state and a reference from the same Choices source. A newer active item cancels an older scroll destination, including when the new item is already visible, so rapid keyboard reversals keep the active item in view. On mount or remount, the strip reveals the controlled selection and its indicator once layout is known, without taking focus or emitting `chosen`. You can then scroll the strip freely. In manual mode, keyboard navigation scrolls the active tab into view even when another tab remains selected.",
       "related": [
         "KitMenuBar",
         "KitNavigationAction",
-        "KitTabPanel"
+        "KitTabPanel",
+        "KitTabList",
+        "KitTabStrip",
+        "KitTab"
       ],
       "label": "Tabs",
       "seoTitle": "Tabs for Slint",
@@ -9836,6 +9842,172 @@
           "effect": "`Orientation.horizontal` lays the tabs in a row with Left/Right navigation (mirrored by `flow`). `Orientation.vertical` stacks them in a column that scrolls vertically on overflow, navigates with Up/Down, reports a vertical tab list to assistive technology and draws the selection indicator on the inline-end edge. In a vertical list every tab fills the column, labels align to the inline start and `flow` no longer reverses the order. Left/Right then reach the parent. Scroll buttons are not part of this API.",
           "example": "KitTabs { orientation: Orientation.vertical; options: root.options; }"
         }
+      }
+    }
+  },
+  "KitTabList": {
+    "en": {
+      "label": "Tab list",
+      "seoTitle": "Tab list for Slint",
+      "summary": "Behavior of a tab bar without its drawing: selection, keyboard, focus and the tab-list accessibility node.",
+      "usage": "Inherit `KitTabList` to build your own tabs. It carries the data interface of `KitTabs` (`options`, `selected`, `chosen`, `activation`, `orientation`, `flow`, `tab-width`). Put a `KitTabStrip` inside it, bind the strip and each `KitTab` to `view`, and draw anything else (a hairline, a track) as a sibling of the strip. Give the list the minimum and preferred sizes of its strip. On each tab, forward `key-event` to `tab-key` and `activate` to `tab-activate`. Call `slint_kit::install` once per window, as for `KitTabs`.",
+      "behavior": "The list owns the single tab stop, roving navigation, typeahead, manual or automatic activation and the selection service; it draws nothing. `view` is the read-only projection (rows, state, focus, orientation, direction, tab width, modal layer) that the strip and the tabs read. `tab-activate` proposes the pressed tab and returns focus to the list. `tab-key` takes the navigation keys of a tab that holds the focus, returns focus to the list and navigates. A forgotten forward is silent: without `activate` a click selects nothing, and without `key-event` the keys still navigate but the focus stays on the tab and the active tab shows no ring.",
+      "accessibility": "Exposes the `tab-list` role with `accessible-name`, its orientation, the tab count and the delegated focus of the active tab. Headless keyboard, pointer and projection checks do not qualify VoiceOver, NVDA or a physical IME; qualify assistive technology on the target backend.",
+      "related": [
+        "KitTabs",
+        "KitTabStrip",
+        "KitTab",
+        "KitTabPanel"
+      ],
+      "properties": {
+        "view": {
+          "effect": "Read-only projection of the list for its strip and its tabs. Bind it to `KitTabStrip.view` and to every `KitTab.view`."
+        }
+      },
+      "functions": {
+        "tab-key": "Handle a key event received by a focused tab: on a navigation key, return focus to the list and navigate. Returns `KitKeyResult.reject` for any other key.",
+        "tab-activate": "Propose the pressed tab, identified by token and generation, and return focus to the list."
+      }
+    },
+    "fr": {
+      "label": "Liste d’onglets",
+      "seoTitle": "Liste d’onglets pour Slint",
+      "summary": "Comportement d’une barre d’onglets sans son dessin : sélection, clavier, focus et nœud d’accessibilité de la liste.",
+      "usage": "Héritez de `KitTabList` pour construire vos propres onglets. Elle porte l’interface de données de `KitTabs` (`options`, `selected`, `chosen`, `activation`, `orientation`, `flow`, `tab-width`). Placez-y un `KitTabStrip`, liez la bande et chaque `KitTab` à `view`, et dessinez le reste (un filet, une piste) à côté de la bande. Donnez à la liste les tailles minimale et préférée de sa bande. Sur chaque onglet, transmettez `key-event` à `tab-key` et `activate` à `tab-activate`. Appelez `slint_kit::install` une fois par fenêtre, comme pour `KitTabs`.",
+      "behavior": "La liste possède l’unique arrêt de tabulation, la navigation itinérante, la saisie par préfixe, l’activation manuelle ou automatique et le service de sélection ; elle ne dessine rien. `view` est la projection en lecture seule (lignes, état, focus, orientation, direction, largeur des onglets, couche modale) que lisent la bande et les onglets. `tab-activate` propose l’onglet pressé et rend le focus à la liste. `tab-key` reçoit les touches de navigation d’un onglet qui détient le focus, rend le focus à la liste et navigue. Un renvoi oublié est silencieux : sans `activate`, un clic ne sélectionne rien ; sans `key-event`, les touches naviguent encore mais le focus reste sur l’onglet et l’onglet actif n’affiche pas d’anneau.",
+      "accessibility": "Expose le rôle `tab-list` avec `accessible-name`, son orientation, le nombre d’onglets et le focus délégué de l’onglet actif. Les vérifications clavier, pointeur et de projection sans affichage ne qualifient ni VoiceOver, ni NVDA, ni un IME physique ; qualifiez les technologies d’assistance sur le backend cible.",
+      "related": [
+        "KitTabs",
+        "KitTabStrip",
+        "KitTab",
+        "KitTabPanel"
+      ],
+      "properties": {
+        "view": {
+          "effect": "Projection en lecture seule de la liste pour sa bande et ses onglets. Liez-la à `KitTabStrip.view` et à chaque `KitTab.view`."
+        }
+      },
+      "functions": {
+        "tab-key": "Traite une touche reçue par un onglet qui détient le focus : pour une touche de navigation, rend le focus à la liste et navigue. Renvoie `KitKeyResult.reject` pour toute autre touche.",
+        "tab-activate": "Propose l’onglet pressé, identifié par son jeton et sa génération, et rend le focus à la liste."
+      }
+    }
+  },
+  "KitTabStrip": {
+    "en": {
+      "label": "Tab strip",
+      "seoTitle": "Tab strip for Slint",
+      "summary": "Scrolling row or column that lays out the tabs of a tab list.",
+      "usage": "Place one `KitTabStrip` inside a `KitTabList` and bind `view`, `theme` and `control-size`. Its children are the tabs, in model order: write `for index in root.rows.length: KitTab { … }`. Pass `viewport-extent` to every tab and answer a tab’s `reveal(start, extent)` with `reveal-tab(start, extent)`. Set `scroll-bar: false` for a strip that scrolls without showing a bar or reserving its gutter.",
+      "behavior": "The strip follows the orientation and direction of `view`: a row for horizontal tabs, a column for vertical ones, and equal shares when the tab width fills. It scrolls on overflow. `reveal-tab` brings a tab into view; a strip without focus only moves its own viewport and never scrolls an ancestor. Its minimum height is the row height of `control-size` plus the scroll bar gutter when `scroll-bar` is true. The gap between tabs is the theme spacing unit.",
+      "accessibility": "The strip and its scroll bars carry no accessibility role: the tabs stay direct children of the tab list. Headless keyboard, pointer and projection checks do not qualify VoiceOver, NVDA or a physical IME; qualify assistive technology on the target backend.",
+      "related": [
+        "KitTabList",
+        "KitTab",
+        "KitTabs"
+      ],
+      "properties": {
+        "view": {
+          "effect": "The `view` of the `KitTabList` that hosts this strip."
+        },
+        "scroll-bar": {
+          "effect": "Shows a scroll bar on overflow in a horizontal strip and reserves its gutter. False keeps the strip scrollable without a bar.",
+          "default": "`true`."
+        },
+        "viewport-extent": {
+          "effect": "Read-only visible length of the strip along its axis. Bind it to `KitTab.viewport-extent`."
+        }
+      },
+      "functions": {
+        "reveal": "Scroll the strip along its axis so the span from `start` to `end` is visible.",
+        "reveal-tab": "Bring the tab that starts at `start` and spans `extent` into view; call it from the `reveal` callback of a tab."
+      }
+    },
+    "fr": {
+      "label": "Bande d’onglets",
+      "seoTitle": "Bande d’onglets pour Slint",
+      "summary": "Ligne ou colonne défilante qui dispose les onglets d’une liste d’onglets.",
+      "usage": "Placez un `KitTabStrip` dans un `KitTabList` et liez `view`, `theme` et `control-size`. Ses enfants sont les onglets, dans l’ordre du modèle : écrivez `for index in root.rows.length: KitTab { … }`. Passez `viewport-extent` à chaque onglet et répondez au `reveal(start, extent)` d’un onglet par `reveal-tab(start, extent)`. Réglez `scroll-bar: false` pour une bande qui défile sans afficher de barre ni réserver sa gouttière.",
+      "behavior": "La bande suit l’orientation et la direction de `view` : une ligne pour des onglets horizontaux, une colonne pour des onglets verticaux, et des parts égales quand la largeur des onglets remplit. Elle défile en cas de débordement. `reveal-tab` amène un onglet à l’écran ; une bande sans focus ne déplace que sa propre zone visible et ne fait jamais défiler un ancêtre. Sa hauteur minimale est la hauteur de ligne de `control-size`, plus la gouttière de la barre de défilement quand `scroll-bar` est vrai. L’écart entre onglets est l’unité d’espacement du thème.",
+      "accessibility": "La bande et ses barres de défilement ne portent aucun rôle d’accessibilité : les onglets restent des enfants directs de la liste d’onglets. Les vérifications clavier, pointeur et de projection sans affichage ne qualifient ni VoiceOver, ni NVDA, ni un IME physique ; qualifiez les technologies d’assistance sur le backend cible.",
+      "related": [
+        "KitTabList",
+        "KitTab",
+        "KitTabs"
+      ],
+      "properties": {
+        "view": {
+          "effect": "Le `view` du `KitTabList` qui héberge cette bande."
+        },
+        "scroll-bar": {
+          "effect": "Affiche une barre de défilement en cas de débordement d’une bande horizontale et réserve sa gouttière. Faux garde la bande défilante, sans barre.",
+          "default": "`true`."
+        },
+        "viewport-extent": {
+          "effect": "Longueur visible de la bande sur son axe, en lecture seule. Liez-la à `KitTab.viewport-extent`."
+        }
+      },
+      "functions": {
+        "reveal": "Fait défiler la bande sur son axe pour rendre visible l’intervalle de `start` à `end`.",
+        "reveal-tab": "Amène à l’écran l’onglet qui commence à `start` et s’étend sur `extent` ; appelez-la depuis le rappel `reveal` d’un onglet."
+      }
+    }
+  },
+  "KitTab": {
+    "en": {
+      "label": "Tab",
+      "seoTitle": "Tab for Slint",
+      "summary": "One tab of a tab list: its row, states and accessibility node, with a free fill, label ink and children.",
+      "usage": "Write the tabs as the children of a `KitTabStrip`: `for index in root.rows.length: KitTab { view: root.view; index: index; viewport-extent: strip.viewport-extent; … }`. Forward its three callbacks: `reveal(start, extent)` to `strip.reveal-tab`, `key-event(event)` to the list’s `tab-key` and `activate(token, generation)` to the list’s `tab-activate`. Then draw it: set `background`, `border-radius` and `label-ink` from `selected`, `active`, `hovered` and `pressed`, and add children such as an indicator.",
+      "behavior": "The tab reads its row from `view` at `index`; in a horizontal right-to-left list the strip order is reversed for you. It is disabled when the list is not interactive or its row is disabled. `selected` follows the accepted selection and `active` the roving keyboard position; the focus ring shows on the active tab under keyboard input. Once placed, the tab that holds the selection (or the active tab while the list has focus) asks to be revealed through `reveal`. It inherits `KitNavigationAction`, so it keeps the pointer press ownership and the token and generation guards of an option.",
+      "accessibility": "Exposes the `tab` role with its label, its zero-based position and the tab count; selected and active stay distinct. Headless keyboard, pointer and projection checks do not qualify VoiceOver, NVDA or a physical IME; qualify assistive technology on the target backend.",
+      "related": [
+        "KitTabList",
+        "KitTabStrip",
+        "KitTabs",
+        "KitNavigationAction"
+      ],
+      "properties": {
+        "view": {
+          "effect": "The `view` of the `KitTabList` this tab belongs to."
+        },
+        "index": {
+          "effect": "Position of the tab in the loop the application writes, from zero."
+        },
+        "viewport-extent": {
+          "effect": "The `viewport-extent` of the strip that holds this tab."
+        }
+      },
+      "callbacks": {
+        "reveal": "The tab asks its strip to show the span that starts at `start` over `extent`. Forward it to `KitTabStrip.reveal-tab`."
+      }
+    },
+    "fr": {
+      "label": "Onglet",
+      "seoTitle": "Onglet pour Slint",
+      "summary": "Un onglet d’une liste d’onglets : sa ligne, ses états et son nœud d’accessibilité, avec un fond, une encre et des enfants libres.",
+      "usage": "Écrivez les onglets comme enfants d’un `KitTabStrip` : `for index in root.rows.length: KitTab { view: root.view; index: index; viewport-extent: strip.viewport-extent; … }`. Transmettez ses trois rappels : `reveal(start, extent)` à `strip.reveal-tab`, `key-event(event)` au `tab-key` de la liste et `activate(token, generation)` à son `tab-activate`. Dessinez-le ensuite : réglez `background`, `border-radius` et `label-ink` d’après `selected`, `active`, `hovered` et `pressed`, et ajoutez des enfants, par exemple un indicateur.",
+      "behavior": "L’onglet lit sa ligne dans `view` à la position `index` ; dans une liste horizontale de droite à gauche, l’ordre de la bande est inversé pour vous. Il est désactivé quand la liste n’est pas interactive ou que sa ligne est désactivée. `selected` suit la sélection acceptée et `active` la position itinérante du clavier ; l’anneau de focus s’affiche sur l’onglet actif sous saisie clavier. Une fois placé, l’onglet qui porte la sélection (ou l’onglet actif quand la liste a le focus) demande à être révélé par `reveal`. Il hérite de `KitNavigationAction` : il garde la propriété de l’appui au pointeur et les gardes de jeton et de génération d’une option.",
+      "accessibility": "Expose le rôle `tab` avec son libellé, sa position à partir de zéro et le nombre d’onglets ; sélectionné et actif restent distincts. Les vérifications clavier, pointeur et de projection sans affichage ne qualifient ni VoiceOver, ni NVDA, ni un IME physique ; qualifiez les technologies d’assistance sur le backend cible.",
+      "related": [
+        "KitTabList",
+        "KitTabStrip",
+        "KitTabs",
+        "KitNavigationAction"
+      ],
+      "properties": {
+        "view": {
+          "effect": "Le `view` du `KitTabList` auquel appartient cet onglet."
+        },
+        "index": {
+          "effect": "Position de l’onglet dans la boucle écrite par l’application, à partir de zéro."
+        },
+        "viewport-extent": {
+          "effect": "Le `viewport-extent` de la bande qui contient cet onglet."
+        }
+      },
+      "callbacks": {
+        "reveal": "L’onglet demande à sa bande d’afficher l’intervalle qui commence à `start` et s’étend sur `extent`. Transmettez-le à `KitTabStrip.reveal-tab`."
       }
     }
   },
@@ -11650,7 +11822,7 @@
   "KitToast": {
     "fr": {
       "summary": "Notification transitoire identifiable avec action et fermeture facultatives.",
-      "usage": "Utilisez `ToastBinding<Action>` avec des actions métier typées, une capacité et `ToastLifetime`. Fournissez `model()` à l’hôte ou répétez `KitToast`. Connectez `action_handler`, `dismiss_handler` et `interaction_handler` ; expiration et pauses indépendantes du pointeur et du focus restent dans le kit. Le minuteur ne retient ni fenêtre ni son propre état. Conservez le ToastId renvoyé par push côté Rust. Enregistrez on_closed(id, action, reason) pour observer Expired, Dismissed, Action, Evicted et Cleared ; un nouvel enregistrement remplace le précédent. dismiss_id(id), clear(), len()/is_empty() et update(id, view, lifetime) appartiennent à ToastBinding, sans nouvelle propriété ni callback Slint. T reste Clone ; l’observateur reçoit un clone de l’action tandis que la fermeture peut la retourner.",
+      "usage": "Utilisez `ToastBinding<Action>` avec des actions métier typées, une capacité et `ToastLifetime`. Fournissez `model()` à l’hôte ou répétez `KitToast`. Connectez `action_handler`, `dismiss_handler` et `interaction_handler` ; expiration et pauses indépendantes du pointeur et du focus restent dans le kit. Le minuteur ne retient ni fenêtre ni son propre état. Conservez le ToastId renvoyé par push côté Rust. Enregistrez on_closed(id, action, reason) pour observer Expired, Dismissed, Action, Evicted et Cleared ; un nouvel enregistrement remplace le précédent. dismiss_id(id), clear(), len()/is_empty() et update(id, view, lifetime) appartiennent à ToastBinding, sans nouvelle propriété ni callback Slint. T reste Clone ; l’observateur reçoit un clone de l’action tandis que la fermeture peut la retourner. Le toast n’a pas de propriété `theme` : sa surface, ses marges, ses écarts, ses styles de texte et son ombre viennent de `KitStyleContext.toast`, et sa marque de sévérité de `KitStyleContext.alert` ; les deux suivent `KitThemeContext.current`.",
       "behavior": "`ToastInteraction.pointer` et `.focus` sont deux sources de pause distinctes. La vue n’ajoute pas de minuterie ; le contrôleur conserve le temps restant et les identités stables. Les notifications de fermeture Rust suivent la publication du modèle/minuteur sans emprunt du binding retenu : les mutations réentrantes sont conservées. action_handler signale Action avant le métier, une fois. update conserve ID/jeton, action typée et pauses indépendantes, redémarre la durée à maintenant et ne ferme pas une simple mise à jour ; un ID absent/expiré renvoie false sans résurrection. Persistent empêche l’expiration, pas l’éviction de capacité ni la fermeture explicite. La file retourne les expirations avant l’éviction avec les charges utiles entières. Les observateurs UI doivent capturer une fenêtre faible ; le minuteur ne retient toujours aucune fenêtre.",
       "related": [
         "KitToastHost",
@@ -11668,14 +11840,14 @@
           "constraints": "Les littéraux Rust complets doivent inclure dismiss_label ; ..Default::default() reste compatible."
         }
       },
-      "accessibility": "Chaque toast dessine une marque de sévérité (coche, signal d’avertissement ou information) teintée par la recette d’alerte : la sévérité ne repose plus sur la seule couleur du titre. Échap sur le bouton d’action ou de fermeture ayant le focus ferme un toast fermable, comme sur un toast web ; un toast sans fermeture l’ignore. Localisez le nom accessible de l’action ou de la région avec les propriétés documentées ou les défauts KitStrings de la fenêtre. La qualification d’un lecteur d’écran reste propre au backend et à l’appareil.",
+      "accessibility": "Chaque toast dessine une marque de sévérité (coche, signal d’avertissement ou information) teintée par le style d’alerte : la sévérité ne repose plus sur la seule couleur du titre. Échap sur le bouton d’action ou de fermeture ayant le focus ferme un toast fermable, comme sur un toast web ; un toast sans fermeture l’ignore. Localisez le nom accessible de l’action ou de la région avec les propriétés documentées ou les défauts KitStrings de la fenêtre. La qualification d’un lecteur d’écran reste propre au backend et à l’appareil.",
       "functions": {
         "take-focus": "Place le focus clavier sur l’action du toast, ou sur son bouton de fermeture s’il n’a pas d’action. Sans effet pour un toast sans ces deux contrôles."
       }
     },
     "en": {
       "summary": "Identified transient notification with optional action and dismissal.",
-      "usage": "Use `ToastBinding<Action>` with typed business actions, queue capacity and `ToastLifetime`. Pass `model()` to the host or repeat `KitToast` over it. Connect `action_handler`, `dismiss_handler` and `interaction_handler`; expiry and independent pointer/focus pauses stay in the kit. The timer retains neither a window nor its own state. Retain the ToastId returned by Rust push. Register on_closed(id, action, reason) to observe Expired, Dismissed, Action, Evicted and Cleared; registering again replaces the previous handler. dismiss_id(id), clear(), len()/is_empty() and update(id, view, lifetime) belong to ToastBinding, not Slint properties or callbacks. T remains Clone; the close observer receives an action clone while dismissal can return the action.",
+      "usage": "Use `ToastBinding<Action>` with typed business actions, queue capacity and `ToastLifetime`. Pass `model()` to the host or repeat `KitToast` over it. Connect `action_handler`, `dismiss_handler` and `interaction_handler`; expiry and independent pointer/focus pauses stay in the kit. The timer retains neither a window nor its own state. Retain the ToastId returned by Rust push. Register on_closed(id, action, reason) to observe Expired, Dismissed, Action, Evicted and Cleared; registering again replaces the previous handler. dismiss_id(id), clear(), len()/is_empty() and update(id, view, lifetime) belong to ToastBinding, not Slint properties or callbacks. T remains Clone; the close observer receives an action clone while dismissal can return the action. The toast has no `theme` property: its surface, padding, gaps, text styles and shadow come from `KitStyleContext.toast` and its severity mark from `KitStyleContext.alert`; both follow `KitThemeContext.current`.",
       "behavior": "`ToastInteraction.pointer` and `.focus` are separate pause sources. The view adds no timer; the controller preserves remaining lifetime and stable identities. Rust closure notifications run after model/timer publication without a held binding borrow, so reentrant mutations survive. action_handler reports Action closure before invoking business code, once. update preserves ID/token, typed action and independent pauses, restarts the duration at now and emits no close event for a simple update; a missing/expired ID returns false without resurrection. Persistent suppresses timeout, not capacity eviction or explicit closure. The queue reports expired records before capacity eviction, with full payloads. UI observers must capture a weak window; the timer still retains no window.",
       "related": [
         "KitToastHost",
@@ -11693,7 +11865,7 @@
           "constraints": "Complete Rust literals must include dismiss_label; ..Default::default() remains compatible."
         }
       },
-      "accessibility": "Each toast draws a severity mark (check, warning sign or information) tinted by the alert recipe, so severity never rests on the title color alone. Escape on the focused action or dismiss button closes a dismissible toast, like Escape on a web toast; a toast without dismissal ignores it. Localize the accessible action/region name through the documented properties or per-window KitStrings defaults. Screen-reader qualification remains backend/device-specific.",
+      "accessibility": "Each toast draws a severity mark (check, warning sign or information) tinted by the alert style, so severity never rests on the title color alone. Escape on the focused action or dismiss button closes a dismissible toast, like Escape on a web toast; a toast without dismissal ignores it. Localize the accessible action/region name through the documented properties or per-window KitStrings defaults. Screen-reader qualification remains backend/device-specific.",
       "functions": {
         "take-focus": "Move keyboard focus to the toast action, or to its dismiss button when there is no action. Does nothing for a toast with neither control."
       }
@@ -11702,7 +11874,7 @@
   "KitToastHost": {
     "fr": {
       "summary": "Pile de notifications transitoires alimentée par une file détenue en Rust.",
-      "usage": "Utilisez `ToastBinding<Action>` avec des actions métier typées, une capacité et `ToastLifetime`. Fournissez `model()` à l’hôte ou répétez `KitToast`. Connectez `action_handler`, `dismiss_handler` et `interaction_handler` ; expiration et pauses indépendantes du pointeur et du focus restent dans le kit. Le minuteur ne retient ni fenêtre ni son propre état. Conservez le ToastId renvoyé par push côté Rust. Enregistrez on_closed(id, action, reason) pour observer Expired, Dismissed, Action, Evicted et Cleared ; un nouvel enregistrement remplace le précédent. dismiss_id(id), clear(), len()/is_empty() et update(id, view, lifetime) appartiennent à ToastBinding, sans nouvelle propriété ni callback Slint. T reste Clone ; l’observateur reçoit un clone de l’action tandis que la fermeture peut la retourner.",
+      "usage": "Utilisez `ToastBinding<Action>` avec des actions métier typées, une capacité et `ToastLifetime`. Fournissez `model()` à l’hôte ou répétez `KitToast`. Connectez `action_handler`, `dismiss_handler` et `interaction_handler` ; expiration et pauses indépendantes du pointeur et du focus restent dans le kit. Le minuteur ne retient ni fenêtre ni son propre état. Conservez le ToastId renvoyé par push côté Rust. Enregistrez on_closed(id, action, reason) pour observer Expired, Dismissed, Action, Evicted et Cleared ; un nouvel enregistrement remplace le précédent. dismiss_id(id), clear(), len()/is_empty() et update(id, view, lifetime) appartiennent à ToastBinding, sans nouvelle propriété ni callback Slint. T reste Clone ; l’observateur reçoit un clone de l’action tandis que la fermeture peut la retourner. Le toast n’a pas de propriété `theme` : sa surface, ses marges, ses écarts, ses styles de texte et son ombre viennent de `KitStyleContext.toast`, et sa marque de sévérité de `KitStyleContext.alert` ; les deux suivent `KitThemeContext.current`.",
       "behavior": "Chaque entrée est rendue par `KitToast` sans minuterie par délégué. Le propriétaire décide des durées, de l’ordre et des suppressions en conservant le temps restant après une pause. Les entrées conservées gardent leurs boutons montés, le focus clavier et leurs pauses indépendantes de survol/focus lorsqu’un autre toast est ajouté, fermé, expire ou est évincé ; gardez le même modèle ToastBinding installé. ToastBinding côté Rust arme un minuteur unique pour la prochaine durée active et l’arrête si la file est vide, entièrement persistante ou entièrement en pause. Les pauses pointeur et focus conservent leur durée restante indépendante ; les changements de file préservent les identités des délégués conservés. Les notifications de fermeture Rust suivent la publication du modèle/minuteur sans emprunt du binding retenu : les mutations réentrantes sont conservées. action_handler signale Action avant le métier, une fois. update conserve ID/jeton, action typée et pauses indépendantes, redémarre la durée à maintenant et ne ferme pas une simple mise à jour ; un ID absent/expiré renvoie false sans résurrection. Persistent empêche l’expiration, pas l’éviction de capacité ni la fermeture explicite. La file retourne les expirations avant l’éviction avec les charges utiles entières. Les observateurs UI doivent capturer une fenêtre faible ; le minuteur ne retient toujours aucune fenêtre.",
       "related": [
         "KitToast"
@@ -11715,14 +11887,14 @@
           "constraints": "Un littéral Rust ToastEntry complet exige dismiss_label ; ..Default::default() fournit le repli vide."
         }
       },
-      "accessibility": "Chaque toast dessine une marque de sévérité (coche, signal d’avertissement ou information) teintée par la recette d’alerte : la sévérité ne repose plus sur la seule couleur du titre. Échap sur le bouton d’action ou de fermeture ayant le focus ferme un toast fermable, comme sur un toast web ; un toast sans fermeture l’ignore. Localisez le nom accessible de l’action ou de la région avec les propriétés documentées ou les défauts KitStrings de la fenêtre. La qualification d’un lecteur d’écran reste propre au backend et à l’appareil.",
+      "accessibility": "Chaque toast dessine une marque de sévérité (coche, signal d’avertissement ou information) teintée par le style d’alerte : la sévérité ne repose plus sur la seule couleur du titre. Échap sur le bouton d’action ou de fermeture ayant le focus ferme un toast fermable, comme sur un toast web ; un toast sans fermeture l’ignore. Localisez le nom accessible de l’action ou de la région avec les propriétés documentées ou les défauts KitStrings de la fenêtre. La qualification d’un lecteur d’écran reste propre au backend et à l’appareil.",
       "functions": {
         "take-focus": "Place le focus clavier dans le premier toast, pour un raccourci que définit l’application (F8 par convention web). Le kit ne lie aucune touche. Sans effet si la pile est vide."
       }
     },
     "en": {
       "summary": "Transient notification stack supplied by a Rust-owned queue.",
-      "usage": "Use `ToastBinding<Action>` with typed business actions, queue capacity and `ToastLifetime`. Pass `model()` to the host or repeat `KitToast` over it. Connect `action_handler`, `dismiss_handler` and `interaction_handler`; expiry and independent pointer/focus pauses stay in the kit. The timer retains neither a window nor its own state. Retain the ToastId returned by Rust push. Register on_closed(id, action, reason) to observe Expired, Dismissed, Action, Evicted and Cleared; registering again replaces the previous handler. dismiss_id(id), clear(), len()/is_empty() and update(id, view, lifetime) belong to ToastBinding, not Slint properties or callbacks. T remains Clone; the close observer receives an action clone while dismissal can return the action.",
+      "usage": "Use `ToastBinding<Action>` with typed business actions, queue capacity and `ToastLifetime`. Pass `model()` to the host or repeat `KitToast` over it. Connect `action_handler`, `dismiss_handler` and `interaction_handler`; expiry and independent pointer/focus pauses stay in the kit. The timer retains neither a window nor its own state. Retain the ToastId returned by Rust push. Register on_closed(id, action, reason) to observe Expired, Dismissed, Action, Evicted and Cleared; registering again replaces the previous handler. dismiss_id(id), clear(), len()/is_empty() and update(id, view, lifetime) belong to ToastBinding, not Slint properties or callbacks. T remains Clone; the close observer receives an action clone while dismissal can return the action. The toast has no `theme` property: its surface, padding, gaps, text styles and shadow come from `KitStyleContext.toast` and its severity mark from `KitStyleContext.alert`; both follow `KitThemeContext.current`.",
       "behavior": "Each entry is rendered by `KitToast` without a per-delegate timer. The owner decides lifetime, ordering and removal while preserving remaining time after a pause. Surviving entries keep their mounted buttons, keyboard focus and independent hover/focus pauses when another toast is added, dismissed, expires or is evicted; keep the same ToastBinding model installed. Rust ToastBinding arms a single-shot timer for the next running lifetime and stops it for empty, persistent-only or fully paused queues. Pointer and focus pauses retain their independent remaining lifetime; queue changes preserve surviving delegate identities. Rust closure notifications run after model/timer publication without a held binding borrow, so reentrant mutations survive. action_handler reports Action closure before invoking business code, once. update preserves ID/token, typed action and independent pauses, restarts the duration at now and emits no close event for a simple update; a missing/expired ID returns false without resurrection. Persistent suppresses timeout, not capacity eviction or explicit closure. The queue reports expired records before capacity eviction, with full payloads. UI observers must capture a weak window; the timer still retains no window.",
       "related": [
         "KitToast"
@@ -11735,7 +11907,7 @@
           "constraints": "Complete Rust ToastEntry literals require dismiss_label; ..Default::default() supplies the empty fallback."
         }
       },
-      "accessibility": "Each toast draws a severity mark (check, warning sign or information) tinted by the alert recipe, so severity never rests on the title color alone. Escape on the focused action or dismiss button closes a dismissible toast, like Escape on a web toast; a toast without dismissal ignores it. Localize the accessible action/region name through the documented properties or per-window KitStrings defaults. Screen-reader qualification remains backend/device-specific.",
+      "accessibility": "Each toast draws a severity mark (check, warning sign or information) tinted by the alert style, so severity never rests on the title color alone. Escape on the focused action or dismiss button closes a dismissible toast, like Escape on a web toast; a toast without dismissal ignores it. Localize the accessible action/region name through the documented properties or per-window KitStrings defaults. Screen-reader qualification remains backend/device-specific.",
       "functions": {
         "take-focus": "Move keyboard focus into the first toast, for a hotkey the application defines (the web convention is F8). The kit binds no key itself. Does nothing when the stack is empty."
       }

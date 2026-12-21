@@ -1,0 +1,66 @@
+import { InterFont } from "@kit-fonts/inter.slint";
+// SPDX-License-Identifier: GPL-3.0-or-later
+import { KitTabList, KitTabStrip, KitTab, KitCard, ChoiceFlow, KitThemes, ControlSize, OptionRow, KitTheme } from "@kit";
+
+// The strip lays the tabs out and scrolls them; without its scroll bar it reserves no gutter above the hairline.
+component UnderlineTabs inherits KitTabList {
+    in property <ControlSize> control-size: ControlSize.medium;
+    min-height: strip.min-height;
+    preferred-height: strip.preferred-height;
+    min-width: strip.min-width;
+    preferred-width: strip.preferred-width;
+    Rectangle {
+        y: parent.height - self.height; height: root.theme.shape.border-width;
+        background: root.theme.border-subtle;
+    }
+    strip := KitTabStrip {
+        view: root.view; theme: root.theme; control-size: root.control-size;
+        scroll-bar: false;
+        for index in root.rows.length: tab := KitTab {
+            view: root.view; index: index; viewport-extent: strip.viewport-extent;
+            theme: root.theme; control-size: root.control-size;
+            background: transparent;
+            label-ink: self.selected || self.hovered ? root.theme.text-primary : root.theme.text-secondary;
+            Rectangle {
+                x: -tab.recipe.padding-inline;
+                y: tab.height - tab.recipe.padding-block - self.height;
+                width: tab.width; height: root.theme.shape.border-width-strong;
+                background: root.theme.accent;
+                opacity: tab.selected ? 1 : 0;
+            }
+            // The three forwards hand the tab back to its strip and its list.
+            reveal(start, extent) => { strip.reveal-tab(start, extent); }
+            key-event(event) => { return root.tab-key(event); }
+            activate(token, generation) => { root.tab-activate(token, generation); }
+        }
+    }
+}
+
+export component Example inherits Window {
+    in-out property <string> status;
+    default-font-family: InterFont.family;
+    title: "KitTabStrip example";
+    preferred-width: 520px;
+    preferred-height: 300px;
+    max-width: 100000px;
+    max-height: 100000px;
+    background: root.theme.canvas;
+    out property <bool> keyboard-focused: control.has-focus;
+    in-out property <KitTheme> theme: KitThemes.light;
+    in-out property <bool> interactive: true;
+    in property <[OptionRow]> options: [{ token: 11, generation: 1, label: "Overview", description: "", disabled: false }, { token: 25, generation: 1, label: "Activity", description: "", disabled: false }, { token: 39, generation: 1, label: "Settings", description: "", disabled: false }];
+    VerticalLayout {
+        padding: 24px;
+        spacing: 16px;
+        alignment: start;
+        Text { text: "Studio workspace"; color: root.theme.text-primary; font-size: 22px * root.theme.text-scale; font-weight: 600; }
+        control := UnderlineTabs {
+            interactive: root.interactive; theme: root.theme; options: root.options; selected: { present: true, token: 11 };
+            chosen(row) => { root.status = "Chosen: " + row.label; }
+        }
+        KitCard { theme: root.theme;
+            Text { text: control.selected.token == 11 ? "Research is complete and the prototypes are ready for review." : control.selected.token == 25 ? "Elliot shared the updated prototypes today." : "Your choices stay with this workspace."; color: root.theme.text-primary; font-size: 14px * root.theme.text-scale; wrap: word-wrap; }
+        }
+        result := Text { text: "Selected: " + control.selected-label; color: root.theme.text-secondary; }
+    }
+}
