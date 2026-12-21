@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-or-later
-import { KitTheme, KitThemes, KitThemeContext, KitButton, KitTooltip, KitTooltipLayer, TooltipPlacement, KitToast, KitToastHost, ToastEntry, ToastInteraction, KitAlert, AlertSeverity, KitProgress, KitRadialProgress, KitSpinner, KitSkeleton, KitContainer, KitScrollArea, KitCard, KitCardHeader, KitCardBody, KitWrap, KitTextField, ContentWidth, TooltipRecipe, KitIconButton, KitTimeline, TimelineEntry, KitDivider, ProgressMode, ProgressIntent, ControlSize, ButtonIntent } from "@kit";
+import { KitTheme, KitThemes, KitThemeContext, KitButton, KitTooltip, KitTooltipLayer, TooltipPlacement, KitToast, KitToastHost, ToastEntry, ToastInteraction, KitAlert, AlertSeverity, KitProgress, KitRadialProgress, KitSpinner, KitSkeleton, KitContainer, KitScrollArea, KitCard, KitCardHeader, KitCardBody, KitWrap, KitTextField, ContentWidth, TooltipRecipe, KitIconButton, KitTimeline, TimelineEntry, KitDivider, ProgressMode, ProgressIntent, ControlSize, ButtonIntent, KitStyleContext } from "@kit";
 
 export component BaseFeedbackFixture inherits Window {
     width: 640px; height: 480px;
@@ -221,4 +221,21 @@ export component FeedbackOptionsFixture inherits Window {
             KitButton { theme: root.theme; text: "Details"; intent: ButtonIntent.quiet; activated => { root.details(); } }
         }
     }
+}
+
+// The real alert and toast, drawn from the style context only.
+export component StyleContextFixture inherits Window {
+    width: 480px; height: 360px;
+    out property <length> alert-radius: alert.border-radius;
+    out property <brush> alert-fill: alert.background;
+    out property <length> toast-radius: toast.border-radius;
+    out property <color> dark-error-tint: KitThemes.dark.danger-subtle;
+    out property <length> dark-radius: KitThemes.dark.shape.radius-container;
+    public function restyle() {
+        KitStyleContext.alert.base.box.radius = 3px;
+        KitStyleContext.toast.box.radius = 5px;
+    }
+    public function show-dark() { KitStyleContext.use-theme(KitThemes.dark); }
+    alert := KitAlert { x: 20px; y: 20px; width: 400px; severity: AlertSeverity.error; title: "Upload failed"; }
+    toast := KitToast { x: 20px; y: 160px; width: 400px; entry: { token: 1, title: "Saved" }; }
 }
