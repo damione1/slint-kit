@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.10.1
+
+<!-- release-summary:start -->
+### Highlights
+
+- Patch release for two vertical alignment defects of the calendar. No API change.
+- The icon-only date picker trigger no longer draws its calendar icon below the middle of its button.
+- The previous and next chevrons of the calendar header are centred in their buttons instead of sitting at the top.
+
+### Points forts
+
+- Version corrective pour deux défauts d'alignement vertical du calendrier. Aucun changement d'API.
+- Le déclencheur du sélecteur de date en icône ne dessine plus son icône de calendrier sous le milieu de son bouton.
+- Les chevrons précédent et suivant de l'en-tête du calendrier sont centrés dans leurs boutons au lieu de rester en haut.
+<!-- release-summary:end -->
+
+### Changes / Changements
+
+- Fixed the `KitDatePicker` icon trigger centring its icon against the lexical button, whose block padding `KitPressable` already applies to its content, so the icon sat low. Fixed the `KitCalendar` header chevrons staying at the top of their buttons because their layout centred on one axis only.
+- Correction du déclencheur en icône de `KitDatePicker` qui centrait son icône sur le bouton lexical, dont `KitPressable` applique déjà le padding vertical à son contenu : l'icône était trop basse. Correction des chevrons de l'en-tête de `KitCalendar` qui restaient en haut de leurs boutons parce que leur mise en page ne centrait que sur un axe.
+
+
 ## 0.10.0
 
 <!-- release-summary:start -->
