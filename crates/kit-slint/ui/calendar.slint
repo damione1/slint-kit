@@ -310,7 +310,7 @@ export component KitCalendar inherits Rectangle {
         spacing: root.theme.spacing.unit * 2;
         HorizontalLayout {
             spacing: root.theme.spacing.unit * 2;
-            KitPressable { modal-layer: root.modal-layer; theme: root.theme; recipe: KitThemes.icon-button-recipe(root.theme,root.control-size); min-width: root.cell-height; preferred-width: root.cell-height; accessible-name: root.page-label(root.right-to-left); intent: ButtonIntent.quiet; disabled: !root.page-enabled(root.right-to-left); activated => { root.page(root.right-to-left); } HorizontalLayout { alignment: center; KitIcon { theme: root.theme; glyph: root.theme.icons.chevron-left; ink: root.theme.text-primary; } } }
+            KitPressable { modal-layer: root.modal-layer; theme: root.theme; recipe: KitThemes.icon-button-recipe(root.theme,root.control-size); min-width: root.cell-height; preferred-width: root.cell-height; accessible-name: root.page-label(root.right-to-left); intent: ButtonIntent.quiet; disabled: !root.page-enabled(root.right-to-left); activated => { root.page(root.right-to-left); } VerticalLayout { alignment: center; HorizontalLayout { alignment: center; KitIcon { theme: root.theme; glyph: root.theme.icons.chevron-left; ink: root.theme.text-primary; } } } }
             // Without the installed service no month or year can be computed, so the heading stays plain text.
             if !KitCalendarService.ready: Text { text: root.heading; wrap: word-wrap; accessible-live-region: polite; color: root.theme.text-primary; font-family: root.theme.typography.family; font-size: KitMetrics.font-size(root.theme, TypographyRole.body); font-weight: root.theme.typography.weight-semibold; horizontal-alignment: center; vertical-alignment: center; }
             if KitCalendarService.ready: KitPressable { modal-layer: root.modal-layer;
@@ -321,7 +321,7 @@ export component KitCalendar inherits Rectangle {
                 activated => { root.cycle-view(); }
                 Text { text: root.heading; wrap: word-wrap; accessible-live-region: polite; color: root.theme.text-primary; font-family: root.theme.typography.family; font-size: KitMetrics.font-size(root.theme, TypographyRole.body); font-weight: root.theme.typography.weight-semibold; horizontal-alignment: center; vertical-alignment: center; }
             }
-            KitPressable { modal-layer: root.modal-layer; theme: root.theme; recipe: KitThemes.icon-button-recipe(root.theme,root.control-size); min-width: root.cell-height; preferred-width: root.cell-height; accessible-name: root.page-label(!root.right-to-left); intent: ButtonIntent.quiet; disabled: !root.page-enabled(!root.right-to-left); activated => { root.page(!root.right-to-left); } HorizontalLayout { alignment: center; KitIcon { theme: root.theme; glyph: root.theme.icons.chevron-right; ink: root.theme.text-primary; } } }
+            KitPressable { modal-layer: root.modal-layer; theme: root.theme; recipe: KitThemes.icon-button-recipe(root.theme,root.control-size); min-width: root.cell-height; preferred-width: root.cell-height; accessible-name: root.page-label(!root.right-to-left); intent: ButtonIntent.quiet; disabled: !root.page-enabled(!root.right-to-left); activated => { root.page(!root.right-to-left); } VerticalLayout { alignment: center; HorizontalLayout { alignment: center; KitIcon { theme: root.theme; glyph: root.theme.icons.chevron-right; ink: root.theme.text-primary; } } } }
         }
         keyboard := FocusScope {
             capture-key-pressed(event) => { KitInputModality.note-key(event); return reject; }
@@ -709,7 +709,7 @@ export component KitDatePicker inherits Rectangle {
                 disabled: root.access != FieldAccess.editable || root.trigger-style == DatePickerTrigger.none; activated => { if (!root.open) { root.opened-from-trigger = true; } root.open = !root.open; }
                 if root.trigger-style == DatePickerTrigger.icon-button: KitIcon {
                     theme: root.theme; control-size: root.control-size; glyph: LucideIcons.calendar();
-                    x: (parent.width - self.width) / 2; y: (parent.height - self.height) / 2;
+                    x: (trigger.width - 2 * trigger.padding-inline - self.width) / 2; y: (trigger.height - 2 * trigger.padding-block - self.height) / 2;
                     ink: trigger.disabled ? trigger.recipe.disabled-foreground : trigger.recipe.foreground;
                 }
             }
