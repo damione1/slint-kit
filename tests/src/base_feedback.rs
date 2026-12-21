@@ -1132,4 +1132,19 @@ fn alert_and_toast_draw_the_style_context_and_use_theme_drops_the_overrides() {
         slint::Brush::from(window.get_dark_error_tint()),
         "the error alert takes the dark tint at once"
     );
+
+    // use-theme assigns the styles: they hold values and no longer follow the
+    // context tokens, so a later theme change goes through use-theme again.
+    let dark_fill = window.get_alert_fill();
+    let light = window.global::<KitThemes>().get_light();
+    window
+        .global::<KitThemeContext>()
+        .set_current(light.clone());
+    assert_eq!(
+        window.get_alert_fill(),
+        dark_fill,
+        "a style that was reset does not follow the context tokens"
+    );
+    window.global::<KitStyleContext>().invoke_use_theme(light);
+    assert_eq!(window.get_alert_fill(), light_fill);
 }
